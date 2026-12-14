@@ -20,6 +20,9 @@ final class Voice: ObservableObject {
 
   private let open: Open
   private let limit: Duration
+  // The assistant opts into hands-free submission. The developer lab keeps draft-only behavior.
+  var onCommand: ((String) -> Void)?
+  private var pause: Task<Void, Never>?
   private var session: Task<Void, Never>?
   private var close: Close?
   private var generation = 0
@@ -50,7 +53,9 @@ final class Voice: ObservableObject {
         self?.close = shutdown
         self?.status = "Listening on device · Say “stop listening” to cancel"
         try await Task.sleep(for: limit)
-        if self?.generation == id { self?.finish() }
+        if self?.generation == id {
+          self?.end("Time limit reached. Review the text and press Return.", discard: false)
+        }
       } catch {
         if self?.generation == id, self?.active == true {
           self?.end(error.localizedDescription, discard: true)
@@ -63,11 +68,15 @@ final class Voice: ObservableObject {
 
   func finish() {
     guard active else { return }
-    end(transcript.isEmpty ? "No speech detected" : "Review your draft", discard: false)
+    let text = transcript
+    end(text.isEmpty ? "No speech detected" : "Review your draft", discard: false)
+    if !text.isEmpty { onCommand?(text) }
   }
 
   private func end(_ message: String, discard: Bool) {
     generation += 1
+    pause?.cancel()
+    pause = nil
     session?.cancel()
     session = nil
     close?()
@@ -90,7 +99,15 @@ final class Voice: ObservableObject {
         return
       }
       transcript = text.trimmingCharacters(in: .whitespacesAndNewlines)
-      if final { finish() }
+      pause?.cancel()
+      if final {
+        finish()
+      } else if onCommand != nil && !transcript.isEmpty {
+        pause = Task { [weak self] in
+          do { try await Task.sleep(for: .milliseconds(1700)) } catch { return }
+          self?.finish()
+        }
+      }
     }
   }
 

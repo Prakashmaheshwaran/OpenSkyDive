@@ -51,3 +51,10 @@ benchmark-stream:
 .PHONY: dmg
 dmg:
 	bash Scripts/package-dmg.sh
+
+.PHONY: check-live
+check-live:
+	mkdir -p .build
+	swiftc -swift-version 6 -parse-as-library Tests/Live/Fixture.swift -o .build/LiveFixture
+	swiftc -swift-version 6 $(SOURCES) Tests/Live/Exercise.swift -o .build/Exercise
+	.build/Exercise

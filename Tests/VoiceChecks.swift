@@ -53,6 +53,18 @@ func runVoiceChecks() async throws {
   try await waitFor { !timeout.active }
   precondition(closed == events.count + 1)
 
+  var submitted = [String]()
+  voice.onCommand = { submitted.append($0) }
+  voice.start()
+  try await waitFor { voice.active && events.count == index + 2 }
+  events.last?(.text("Open Calculator", final: true))
+  precondition(submitted == ["Open Calculator"] && !voice.active)
+  voice.start()
+  try await waitFor { events.count == index + 3 }
+  events.last?(.text("Scroll down", final: false))
+  events.last?(.text("Stop", final: true))
+  precondition(submitted == ["Open Calculator"] && !voice.active)
+
   let denied = Voice { _ in throw Failure("Denied") }
   denied.start()
   try await waitFor { !denied.active }

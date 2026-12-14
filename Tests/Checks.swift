@@ -43,6 +43,8 @@ struct Checks {
     try runFusionChecks()
     try await runInputChecks()
     try await runVoiceChecks()
+    try await runDesktopActionChecks()
+    try await runTaskPlannerChecks()
     try await runPlannerChecks()
     try await runOutcomeChecks()
     let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)

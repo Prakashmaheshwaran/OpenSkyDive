@@ -109,15 +109,25 @@ enum Accessibility {
       let remaining = limit - queue.count
       for key in [kAXVisibleChildrenAttribute, kAXChildrenAttribute] {
         try checkBudget()
+        // Some native leaf controls reject a range starting at index zero on an empty array.
+        var count = 0
+        let countStatus = AXUIElementGetAttributeValueCount(node, key as CFString, &count)
+        if countStatus == .attributeUnsupported || countStatus == .noValue { continue }
+        guard countStatus == .success else {
+          throw Failure("Cannot count children (AX \(countStatus.rawValue)).")
+        }
+        if count == 0 { break }
+        guard count <= remaining else {
+          throw Failure("Window exceeds the \(limit)-element search limit.")
+        }
         var children: CFArray?
         let status = AXUIElementCopyAttributeValues(
-          node, key as CFString, 0, remaining + 1, &children)
-        if status == .attributeUnsupported || status == .noValue { continue }
+          node, key as CFString, 0, count, &children)
         guard status == .success, let elements = children as? [AXUIElement] else {
           throw Failure("Cannot inspect children (AX \(status.rawValue)).")
         }
-        guard elements.count <= remaining else {
-          throw Failure("Window exceeds the \(limit)-element search limit.")
+        guard elements.count == count else {
+          throw Failure("Window changed during lookup.")
         }
         queue.append(contentsOf: elements)
         break

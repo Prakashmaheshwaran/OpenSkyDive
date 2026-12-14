@@ -3,14 +3,15 @@
 # OpenSkyDive
 
 [![Latest release](https://img.shields.io/github/v/release/Prakashmaheshwaran/OpenSkyDive?label=release&color=00846e)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/latest)
-[![Download for macOS](https://img.shields.io/badge/macOS-Download%20DMG-345882)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.1/OpenSkyDive-0.4.1.dmg)
+[![Download for macOS](https://img.shields.io/badge/macOS-Download%20DMG-345882)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.2/OpenSkyDive-0.4.2.dmg)
 
-**An open-source, local-first alternative to OpenAI Skydive for macOS.**
-Find a button by its label, review the match, then approve a single click or
-Space press. OpenSkyDive uses Swift, Apple Vision and macOS Accessibility.
-No ChatGPT account, API key or model download is required for the demo.
+**A local, open-source command bar for macOS.** Press **Option + Space** over
+any app and tell OpenSkyDive what to do. Open an app, find a control, scroll,
+press a button or insert text without leaving the window you’re working in.
 
-**[Download OpenSkyDive 0.4.1 for Mac (.dmg)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.1/OpenSkyDive-0.4.1.dmg)** · [Releases & checksums](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases) · [Version tags](https://github.com/Prakashmaheshwaran/OpenSkyDive/tags) · [Build from source](#build-from-source)
+<img src="Design/Assistant.png" width="540" alt="OpenSkyDive floating command bar with a microphone, text entry and example requests">
+
+**[Download OpenSkyDive 0.4.2 for Mac (.dmg)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.2/OpenSkyDive-0.4.2.dmg)** · [Releases & checksums](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases) · [Version tags](https://github.com/Prakashmaheshwaran/OpenSkyDive/tags) · [Build from source](#build-from-source)
 
 ## Install on Mac
 
@@ -18,8 +19,8 @@ Requires macOS 14 or later. The universal app includes Apple silicon and Intel b
 
 1. Open the DMG and drag **OpenSkyDive** into **Applications**.
 2. Eject the disk image and launch **OpenSkyDive** from Applications.
-3. Try **Watch demo** to follow a moving button. The sample needs no permissions.
-   Press **Stop** to see the frame timings.
+3. Type `Open Calculator` and press Return. This works without Accessibility
+   permission. Use the cursor icon in the menu bar to reopen or quit the app.
 
 > [!IMPORTANT]
 > This community build is ad-hoc signed and has not been notarized by Apple.
@@ -28,27 +29,48 @@ Requires macOS 14 or later. The universal app includes Apple silicon and Intel b
 > under **System Settings → Privacy & Security → Open Anyway**.
 > You can also build from source.
 
-[Plan a command](#plan-a-command) · [Try a confirmed click](#try-a-confirmed-action) · [Compare benchmarks](#openskydive-vs-openai-skydive)
+## Try a task
 
-## How a click works
+| Say or type | What happens |
+| --- | --- |
+| `Open TextEdit then create a new document then type “Hello, world!”` | Opens TextEdit, checks for a new document and asks before inserting the text. |
+| `Switch to Safari then scroll down` | Brings Safari forward and scrolls at the center of its window. |
+| `Find the Export button` | Highlights a matching accessible label on the main display. |
+| `Click “Save”` | Highlights the button and asks you to confirm. |
 
-In **Combined** mode, type or dictate `Click Increment`. Review the plan, load
-it, then choose **Inspect**. Apple Vision reads the screen while Accessibility
-checks the focused window. Both must identify the same unique target.
+**Option + Space** shows the command bar. Press **Option + Shift + Space** or
+click the microphone to speak. A final transcript or about 1.7 seconds of
+silence starts the task. Tap the mic again to finish early. Say “stop listening”
+during dictation to discard it. Dictation uses on-device US English recognition
+and requires Microphone and Speech Recognition permissions.
 
-[![A click on Increment requires agreement between Vision and Accessibility, your approval and a fresh target check. The app sends one click and can check for a new label.](Design/Diagrams/workflow.svg)](Design/Diagrams/workflow.svg)
+**Escape** or **Control + Option + Escape** stops pending steps. Option + Space
+during a task interrupts it for a new command. If another app owns a shortcut,
+use the menu bar. Actions already delivered cannot be undone by Stop.
 
-Preview is the default. If the button moves, the window changes or the
-confirmation expires, OpenSkyDive sends no input. You can also approve a
-single Space press on a focused button.
+### What the assistant can control
+
+Grant **Accessibility** to OpenSkyDive when prompted for desktop control.
+The command bar does not require Screen Recording. The assistant checks up to
+eight steps before starting. Opening apps, scrolling, finding controls and
+creating a TextEdit document run immediately. Button presses and text insertion
+require a separate confirmation per action, which expires after 20 seconds.
+OpenSkyDive checks the target again before acting. The highlight leaves your
+mouse pointer in place.
+
+Use exact labels and double quotes for text containing “and” or “then”.
+Place the caret in a supported editable field with no selection. Secure fields,
+custom controls without Accessibility support, and ambiguous matches can block
+a task. If a step fails, check the app before repeating the request.
 
 ## OpenSkyDive vs OpenAI Skydive
 
-[OpenAI Skydive](https://openai.com/index/meet-skydive/) can navigate across
-apps, type and respond to guidance during a task. OpenSkyDive is an independent,
-MIT-licensed project focused on one supervised action at a time. It supports
-typed commands and on-device US English dictation. You review each action
-before it runs.
+OpenSkyDive is an independent, MIT-licensed alternative for a limited set of
+desktop tasks. [OpenAI Skydive](https://openai.com/index/meet-skydive/)
+supports broader navigation and live spoken guidance. OpenSkyDive follows
+explicit commands. It can use Apple’s on-device model for some read-only
+lookup questions. It does not continuously listen, reason about arbitrary
+screens or infer a workflow from an open-ended goal.
 
 | Benchmark | What was measured | Reported result |
 | --- | --- | --- |
@@ -82,83 +104,14 @@ cd OpenSkyDive
 make run
 ```
 
-## Explore the app
+## Developer lab
 
-1. The app starts with a generated document and outlines **Export**.
-2. Switch the sample to **Duplicate** or **Missing**. Both should suppress the outline.
-3. Press **Watch demo** for a moving target. Press **Stop** or Escape in the lab
-   to cancel and clear the preview. No permissions are needed for the demo.
-4. Choose **Changing frames** and **Run benchmark** to score the same sequence.
-5. Optionally choose **Main display** and enter a visible label. **Scan** takes one
-   screenshot. **Watch** streams changes until stopped. Both require Screen
-   Recording. The app excludes itself and keeps previews in memory. It captures
-   neither audio nor the cursor. Use **Clear** to discard a still image.
-6. For a screen-free lookup choose **Accessibility** and **Inspect**, then switch
-   to the target app within four seconds. This needs Accessibility permission
-   in System Settings. The lab checks the focused window's titles and descriptions,
-   skips secure fields and never requests field values. Results use global points
-   from the upper left, restricted to the main display. Large or slow windows
-   can exceed the 512-element or 1.5-second search budget.
+Run `swift run OpenSkyDive --lab` to open the earlier perception lab for
+generated scenes, OCR, display streaming and combined Vision and Accessibility
+experiments. Only lab features that capture the display require Screen Recording.
+The following diagram describes the lab’s combined check.
 
-The app writes no screen images to disk. Command planning and dictation use
-on-device processing. There is no cloud fallback for speech.
-The optional Python benchmarks download model files separately. They receive
-only generated fixtures from the Makefile.
-
-## Plan a command
-
-In **Combined**, open **Plan command…**. Type a single command or choose
-**Dictate**. Try `Find Export`, `Click Increment`, or `Press Space on Increment`.
-Use double quotes around labels with punctuation or words like “and”.
-**Preview plan** shows the action, exact target and optional expected text.
-**Load plan** fills the controls. You can edit them before **Inspect**.
-Editing the target resets the action and expectation.
-
-The local parser accepts one step. On supported Macs with an available Apple
-Foundation Model (macOS 26+), the model also classifies the verb using a
-placeholder for the target. The parser supplies the labels. A disagreement
-blocks the plan. When the model is unavailable, the parser works alone.
-The CLI's `--plan` prints a proposal without inspecting or operating the desktop.
-
-Dictation requires Microphone and Speech Recognition access and on-device
-US English recognition. Partial text appears for up to 12 seconds. **Finish**
-keeps the current text. **Discard recording** or saying “stop listening”
-discards it. Voice cancellation only applies while dictating. The microphone
-is off during inspection and execution. Use the review panel's **Cancel**
-or **Stop** in the lab to interrupt a pending operation.
-
-## Try a confirmed action
-
-1. Run `make button-lab` in a second terminal. The separate test window has one
-   **Increment** button and an in-memory counter. Keep it visible on the main display.
-2. In OpenSkyDive, select **Combined**, enter **Increment** and leave **Preview only**
-   selected. Click **Inspect** and switch to the test window within four seconds.
-   Both Screen Recording and Accessibility permissions are required.
-3. Inspect the preview. The outlined control must have one exact Accessibility
-   match in the focused window and one matching Vision text line on the display.
-   Each rectangle must contain the other's center after scaling.
-4. To test a real click, choose **Review click**, inspect again and switch back.
-   Check the app and label in the floating panel. Cancel or let it expire after
-   20 seconds to send nothing. **Click once** requests a fresh scan and one click.
-   Confirm that the counter increased by exactly one. **Review Space** also
-   requires keyboard focus on that button. The next inspection defaults to preview.
-
-To check the result on a fresh counter, plan
-`Click "Increment" and expect "Activations · 1"` or enter `Activations · 1`
-in the optional result field. Before sending input, the app checks that this
-static Accessibility label is absent. After sending, it looks for one matching
-title or description in the same focused window up to ten times over at most
-two seconds. It reports missing, duplicate, changed-window and unavailable
-results. Some apps expose text only as a value, which this check does not read.
-Seeing the label cannot prove the action caused it. Stopping after dispatch
-cancels verification only.
-
-Input requires an enabled button under the center point. A changed app, window,
-display, element or frame blocks execution. The fresh observation must be under
-500 ms old at dispatch. The check and OS event delivery are separate operations,
-so the screen can still change between them. Use the test window first. A sent
-event does not verify the result, and the app never retries automatically.
-The optional model benchmarks have no connection to the input path.
+[![Lab workflow from OCR and Accessibility through review and a confirmed click](Design/Diagrams/workflow.svg)](Design/Diagrams/workflow.svg)
 
 ## Development commands
 
@@ -167,10 +120,12 @@ The optional model benchmarks have no connection to the input path.
 | `make dmg` | Package the universal app and SHA-256 checksum in `.build/dist/` |
 | `make app` | Build and ad-hoc sign the local bundle at `.build/OpenSkyDive.app` |
 | `make run` | Build and open the app |
+| `make check-live` | Run a real typing and button test in a disposable process with terminal Accessibility access |
+| `swift run OpenSkyDive --task "Open Safari then scroll down"` | Print assistant steps without executing |
 | `make check` | Compile and run permission-free checks, then validate the app manifest |
 | `make benchmark` | Print release-mode OCR metrics as JSON |
 | `make benchmark-stream` | Replay 120 generated frames at a target of 30 fps and report age and skipped frames |
-| `swift run OpenSkyDive --plan "Find Export"` | Preview a single local command as JSON |
+| `swift run OpenSkyDive --plan "Find Export"` | Preview one developer lab command as JSON |
 | `make benchmark-motion` | Run Vision on 40 distinct generated images |
 | `make button-lab` | Open a disposable counter window for manual input tests |
 | `make benchmark-dexter` | Measure Dexter-1 pointer predictions with uv and Apple silicon |
@@ -241,8 +196,10 @@ has no duplicate class. Its action sequence is discarded.
   typed detection results, capture and freshness check.
 - [Benchmark](Sources/OpenSkyDive/Benchmark.swift) generates the fixtures and scores results.
 - [Fusion](Sources/OpenSkyDive/Fusion.swift) combines display OCR with focused-window controls.
-- [Controlled input](Sources/OpenSkyDive/ControlledInput.swift) rechecks a single approved action.
-- [App](Sources/OpenSkyDive/SkyApp.swift) manages preview sessions and cancellation.
+- [Command bar](Sources/OpenSkyDive/AssistantView.swift) shows requests, progress and approval prompts.
+- [Task planner](Sources/OpenSkyDive/TaskPlanner.swift) parses explicit steps.
+- [Assistant](Sources/OpenSkyDive/AssistantModel.swift) manages execution and cancellation.
+- [Desktop actions](Sources/OpenSkyDive/DesktopActions.swift) validates and controls native elements.
 - [CLI](Sources/OpenSkyDive/Runner.swift) exercises the latest-frame buffer.
 - [Checks](Tests/Checks.swift) covers matching, timing and session replacement.
 

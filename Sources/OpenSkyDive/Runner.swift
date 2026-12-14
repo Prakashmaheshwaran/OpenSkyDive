@@ -5,8 +5,17 @@ struct Runner {
   static func main() async {
     do {
       let args = Array(CommandLine.arguments.dropFirst())
-      if args == ["--app"] || Bundle.main.bundleURL.pathExtension == "app" {
+      if args == ["--lab"] {
         SkyApp.main()
+        return
+      }
+      if args.count == 2, args[0] == "--task" {
+        let steps = try await TaskPlanner.plan(args[1])
+        for (index, step) in steps.enumerated() { print("\(index + 1). \(step.summary)") }
+        return
+      }
+      if args == ["--app"] || Bundle.main.bundleURL.pathExtension == "app" {
+        AssistantShell.run()
         return
       }
       if args == ["--benchmark-stream"] {
@@ -60,7 +69,7 @@ struct Runner {
         try await run(target: args[1])
       } else {
         throw Failure(
-          "Usage: OpenSkyDive [--find 'Visible label' | --ax LABEL | --benchmark | --benchmark-motion | --benchmark-stream | --plan COMMAND | --fixtures | --app]"
+          "Usage: OpenSkyDive [--find 'Visible label' | --ax LABEL | --benchmark | --benchmark-motion | --benchmark-stream | --plan COMMAND | --fixtures | --app | --lab | --task COMMAND]"
         )
       }
     } catch {
