@@ -1,50 +1,76 @@
 # OpenSkyDive
 
-An independent Swift experiment in low-latency desktop automation on macOS.
-The first prototype finds text on the main display and prints a proposed click.
-It never moves the pointer, types, or clicks.
+A local-first macOS experiment in computer use. The first milestone is a **read-only
+perception lab**. It locates a text label in an image, outlines a unique match and
+measures the time it took. It never moves the pointer, clicks or types.
 
-## Try the simulation
+## Launch the Mac app
 
-Use macOS 14 or later with Swift 6 and Apple's command line tools.
+Use macOS 14 or newer with the Swift 6 toolchain and macOS SDK. No API keys,
+model weights or third-party packages are required.
 
 ```sh
 git clone https://github.com/Prakashmaheshwaran/OpenSkyDive.git
 cd OpenSkyDive
-swift run
+make run
 ```
 
-The demo produces 12 synthetic frames about 80 ms apart and simulates 190 ms
-of processing per frame. Watch the frame numbers skip ahead. While the consumer
-is busy, a single pending slot keeps the newest frame. The timings illustrate
-queue behavior and do not measure model performance.
+1. The app starts with a generated document and outlines **Export**.
+2. Switch the sample to **Duplicate** or **Missing**. Both should suppress the outline.
+3. Choose **Run benchmark** for a repeatable local Vision test.
+4. Optionally select **Main display**, enter a complete visible label and press
+   **Scan**. macOS may ask for Screen Recording permission. The app excludes its
+   own windows. Use **Clear** to discard the current preview.
 
-## Find a label on screen
+The app takes one screenshot per explicit display scan. It keeps the image in
+memory while showing it. It writes no screen images to disk and makes no network
+requests. Use generated samples when working with sensitive information.
 
-Make a unique label visible on your main display, then run the command from
-a terminal on another display or hide the terminal to avoid matching its text.
+## Development commands
 
-```sh
-swift run OpenSkyDive --find "Continue"
-```
+| Command | Purpose |
+| --- | --- |
+| `make app` | Build and ad-hoc sign the local bundle at `.build/OpenSkyDive.app` |
+| `make run` | Build and open the app |
+| `make check` | Compile and run permission-free checks, then validate the app manifest |
+| `make benchmark` | Print release-mode OCR metrics as JSON |
+| `swift run OpenSkyDive` | Simulate a slow consumer and a producer of 12 frames |
+| `swift run OpenSkyDive --find "Continue"` | Sample the main display 12 times from the CLI |
 
-This mode requires Screen Recording permission. ScreenCaptureKit samples the
-whole main display 12 times. Apple Vision reads each image locally. The program
-prints the center of a single exact, case-insensitive text match in image pixels
-from the top left. It skips missing or ambiguous matches and discards proposals
-500 ms or older. A text match does not establish that a control is clickable.
+The CLI can see its terminal window. Hide it or use another display to avoid
+matching the command itself. The CLI retains only the newest waiting frame.
+The simulation uses an artificial delay and does not measure model performance.
 
-The program keeps frames in memory, writes no screenshots to disk, and makes
-no network requests. No API key is required.
+## How to interpret the results
 
-## Contributing
+Apple Vision matches the top recognition candidate for a complete line,
+ignoring case. Coordinates refer to the image in pixels from the upper left.
+A text match alone cannot establish that the target is a clickable control.
+Scans suppress proposals at 500 ms or older. Stop invalidates pending results,
+although an in-flight Vision request may finish computing.
 
-Run `make check` to build and test OCR with generated images, coordinate conversion,
-ambiguity handling, buffering, and the age cutoff. No screen access is needed.
-Please include a reproducible example with changes to the pipeline.
+The benchmark warms up once on each of three 960 × 400 generated images, then
+runs ten rounds. It checks the target center against the expected button and
+requires the expected missing or duplicate result on negative examples.
+A false proposal is an incorrect positive location. A missed target is a
+failure on the single-target image. A wrong location can count toward both.
+p50 and p95 use nearest-rank timings for recognition and matching only.
+Capture, rendering, model planning, user input and app response are excluded.
+Repeated fixtures are a regression check, not an estimate of desktop accuracy.
 
-Next steps include change detection, Accessibility verification of targets,
-and a model adapter. Real input will need explicit opt-in and an interrupt control.
+## Where to contribute
 
-Independent project, unaffiliated with OpenAI or other similarly named projects.
-Released under the [MIT license](LICENSE).
+- [Pipeline](Sources/OpenSkyDive/Pipeline.swift) defines the Grounder interface,
+  typed detection results, capture and freshness check.
+- [Benchmark](Sources/OpenSkyDive/Benchmark.swift) generates the fixtures and scores results.
+- [App](Sources/OpenSkyDive/SkyApp.swift) manages preview sessions and cancellation.
+- [CLI](Sources/OpenSkyDive/Runner.swift) exercises the latest-frame buffer.
+- [Checks](Tests/Checks.swift) covers matching, timing and session replacement.
+
+Next experiments include changed-frame capture latency, Accessibility target
+verification and local model comparisons. Autonomous actions and voice control
+are outside this milestone. Please run `make check` before submitting changes.
+For performance results, include the chip, macOS version, input size, cache state
+and what was timed. Avoid attaching private screenshots.
+
+Independent project, unaffiliated with OpenAI. [MIT license](LICENSE).

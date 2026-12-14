@@ -1,5 +1,23 @@
-.PHONY: check
+APP := .build/OpenSkyDive.app
+SOURCES := $(filter-out %/Runner.swift,$(wildcard Sources/OpenSkyDive/*.swift))
+
+.PHONY: check benchmark app run
 check:
 	swift build
-	swiftc -swift-version 6 Sources/OpenSkyDive/Pipeline.swift Tests/Checks.swift -o .build/checks
+	swiftc -swift-version 6 $(SOURCES) Tests/Checks.swift -o .build/checks
 	.build/checks
+	plutil -lint Resources/Info.plist
+
+benchmark:
+	swift run -c release OpenSkyDive --benchmark
+
+app:
+	swift build -c release
+	mkdir -p $(APP)/Contents/MacOS
+	cp Resources/Info.plist $(APP)/Contents/
+	cp "$$(swift build -c release --show-bin-path)/OpenSkyDive" $(APP)/Contents/MacOS/
+	codesign --force --sign - $(APP)
+	codesign --verify --strict $(APP)
+
+run: app
+	open $(APP)
