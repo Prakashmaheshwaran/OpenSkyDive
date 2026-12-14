@@ -1,4 +1,16 @@
 import AppKit
+import ApplicationServices
+
+private struct FixedGrounder: Grounder {
+  let result: Detection
+  var cancelDuringLookup = false
+
+  func locate(_ target: String, in image: CGImage) throws -> Detection {
+    precondition(target == "Export")
+    if cancelDuringLookup { withUnsafeCurrentTask { $0?.cancel() } }
+    return result
+  }
+}
 
 @main
 struct Checks {
@@ -27,11 +39,20 @@ struct Checks {
     let report = try await Benchmark.run()
     precondition(report.samples == 30 && report.correct == 30 && report.falseProposals == 0)
     precondition(report.p50Milliseconds <= report.p95Milliseconds)
+    checkAccessibility()
+    try await checkMonitor()
+    try await checkMotion()
     let lab = Lab()
     lab.scan(.single, target: "Export")
     lab.stop()
     try await Task.sleep(for: .milliseconds(20))
     precondition(!lab.busy && lab.status == "Stopped" && lab.image == nil)
+    lab.watch(target: "Export")
+    for _ in 0..<200 where lab.image == nil { try await Task.sleep(for: .milliseconds(10)) }
+    precondition(lab.busy && lab.watching && lab.image != nil)
+    lab.stop()
+    try await Task.sleep(for: .milliseconds(700))
+    precondition(!lab.busy && !lab.watching && lab.image == nil && lab.status == "Stopped")
     lab.scan(.single, target: "Export")
     lab.scan(.duplicate, target: "Export")
     for _ in 0..<200 where lab.busy { try await Task.sleep(for: .milliseconds(10)) }
@@ -39,7 +60,77 @@ struct Checks {
     lab.clear()
     precondition(lab.image == nil && lab.detection == nil)
     print(
-      "Passed OCR, coordinates, ambiguity, missing targets, timing, buffering, cancellation and session replacement"
+      "Passed OCR, coordinates, ambiguity, missing targets, timing, buffering, cancellation, session replacement, AX matching, stream monitoring and moving targets"
     )
+  }
+
+  static func checkAccessibility() {
+    let display = CGRect(x: 0, y: 0, width: 1280, height: 800)
+    let box = CGRect(x: 120, y: 30, width: 140, height: 60)
+    typealias Candidate = Accessibility.Candidate
+    let visible = Candidate(title: " Export ", description: nil, subrole: nil, frame: box)
+    let described = Candidate(
+      title: nil, description: "Export", subrole: nil, frame: box.offsetBy(dx: 250, dy: 0))
+    let excluded = [
+      Candidate(title: "Export", description: nil, subrole: kAXSecureTextFieldSubrole, frame: box),
+      Candidate(title: "Export", description: nil, subrole: nil, frame: .zero),
+      Candidate(
+        title: "Export", description: nil, subrole: nil, frame: box.offsetBy(dx: -130, dy: 0)),
+    ]
+    precondition(Accessibility.match("Export", candidates: excluded, in: display) == .missing)
+    precondition(
+      Accessibility.match(" export ", candidates: excluded + [visible], in: display) == .found(box))
+    precondition(
+      Accessibility.match("Export", candidates: [visible, described], in: display) == .ambiguous(2))
+    precondition(Accessibility.match("Exp", candidates: [visible], in: display) == .missing)
+    precondition(Accessibility.match(" ", candidates: [visible], in: display) == .missing)
+  }
+
+  static func checkMonitor() async throws {
+    let fixture = try MotionFixture(index: 0)
+    let expected = Detection.found(fixture.targets[0])
+    let (frames, sink) = Monitor.Frames.makeStream()
+    sink.yield(Frame(id: 1, captured: .now, image: nil))
+    sink.yield(Frame(id: 2, captured: .now - .seconds(1), image: fixture.image))
+    sink.yield(Frame(id: 4, captured: .now, image: fixture.image))
+    sink.finish()
+
+    let (observations, output) = AsyncStream<Observation>.makeStream()
+    try await Monitor.consume(frames, target: "Export", model: FixedGrounder(result: expected)) {
+      output.yield($0)
+    }
+    output.finish()
+    var results = [Observation]()
+    for await observation in observations { results.append(observation) }
+    precondition(results.map { $0.frame.id } == [2, 4])
+    precondition(results.map { $0.processed } == [1, 2])
+    precondition(results.map { $0.result } == [.stale, expected])
+
+    // Cancel during inference, after the stream has already delivered a frame.
+    let (pending, input) = Monitor.Frames.makeStream()
+    input.yield(Frame(id: 1, captured: .now, image: fixture.image))
+    input.finish()
+    let job = Task {
+      let model = FixedGrounder(result: expected, cancelDuringLookup: true)
+      try await Monitor.consume(pending, target: "Export", model: model) { _ in
+        fatalError("Published a cancelled result")
+      }
+    }
+    do {
+      try await job.value
+      fatalError("Expected cancellation")
+    } catch is CancellationError {}
+  }
+
+  static func checkMotion() async throws {
+    let report = try await MotionBenchmark.run()
+    precondition(report.samples == 40 && report.correct == 40)
+    precondition(
+      report.singleSamples == 24 && report.missingSamples == 8 && report.ambiguousSamples == 8)
+    precondition(report.falseProposals == 0 && report.missedTargets == 0)
+    precondition(report.firstMilliseconds >= 0 && report.p50Milliseconds <= report.p95Milliseconds)
+
+    let wrong = try await MotionBenchmark.run(using: FixedGrounder(result: .found(.zero)))
+    precondition(wrong.correct == 0 && wrong.missedTargets == 24 && wrong.falseProposals == 40)
   }
 }

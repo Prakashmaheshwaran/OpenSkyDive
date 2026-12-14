@@ -11,7 +11,15 @@ struct SkyApp: App {
 @MainActor
 final class Lab: ObservableObject {
   @Published var scene = Scene.single
-  @Published var live = false
+  enum Source: String, CaseIterable {
+    case sample = "Sample"
+    case display = "Main display"
+    case controls = "Accessibility"
+  }
+  @Published var source = Source.sample
+  @Published var watching = false
+  @Published var moving = false
+  @Published var motionReport: MotionBenchmark?
   @Published var query = "Export"
   @Published var image: CGImage?
   @Published var detection: Detection?
@@ -24,6 +32,7 @@ final class Lab: ObservableObject {
   func clear() {
     job?.cancel()
     job = nil
+    watching = false
     revision += 1
     busy = false
     image = nil
@@ -42,12 +51,21 @@ final class Lab: ObservableObject {
     busy = true
     status = message
     job = Task {
-      defer { if revision == active { busy = false } }
+      defer {
+        if revision == active {
+          busy = false
+          watching = false
+        }
+      }
       do {
         try Task.checkCancellation()
         try await operation()
       } catch {
-        if revision == active { status = error.localizedDescription }
+        if revision == active {
+          image = nil
+          detection = nil
+          status = error.localizedDescription
+        }
       }
     }
   }
@@ -78,7 +96,56 @@ final class Lab: ObservableObject {
     return try VisionGrounder().locate(target, in: image)
   }
 
+  func watch(target: String) {
+    let sample = source == .sample
+    start("Starting stream…") {
+      let consume: @Sendable (Monitor.Frames) async throws -> Void = { frames in
+        try await Monitor.consume(frames, target: target) { observation in
+          await MainActor.run {
+            guard !Task.isCancelled else { return }
+            self.image = observation.frame.image
+            self.detection = observation.result
+            self.status = observation.summary
+          }
+        }
+      }
+      if sample {
+        try await consume(Monitor.samples())
+      } else {
+        try await DisplayStream.withFrames(consume)
+      }
+      try Task.checkCancellation()
+      self.stop()
+    }
+    watching = true
+  }
+
+  func inspect(target: String) {
+    start("Switch to the target window…") {
+      for second in (1...4).reversed() {
+        self.status = "Switch to the target window · \(second) s"
+        try await Task.sleep(for: .seconds(1))
+      }
+      let start = ContinuousClock.now
+      let result = try await Accessibility.find(target)
+      try Task.checkCancellation()
+      self.detection = result
+      self.status = result.summary + " · " + String(milliseconds(start.duration(to: .now))) + " ms"
+    }
+  }
+
   func benchmark() {
+    if moving {
+      motionReport = nil
+      start("Benchmarking moving targets…") {
+        let result = try await MotionBenchmark.run()
+        try Task.checkCancellation()
+        self.motionReport = result
+        self.status =
+          "Changing frames · \(result.falseProposals) false proposals · \(result.missedTargets) missed"
+      }
+      return
+    }
     report = nil
     start("Benchmarking Vision…") {
       let metrics = try await Benchmark.run()
@@ -99,20 +166,32 @@ struct LabView: View {
         Image(systemName: "scope").font(.largeTitle).foregroundStyle(.teal)
         VStack(alignment: .leading) {
           Text("Perception lab").font(.title2.bold())
-          Text("Apple Vision · Local processing").foregroundStyle(.secondary)
+          Text(
+            lab.source == .controls
+              ? "Accessibility · Local processing" : "Apple Vision · Local processing"
+          ).foregroundStyle(.secondary)
         }
         Spacer()
-        Label("Preview only", systemImage: "eye").foregroundStyle(.secondary)
+        Label(
+          lab.watching
+            ? (lab.source == .sample ? "Sample running" : "Screen capture on") : "Preview only",
+          systemImage: lab.watching ? "record.circle" : "eye"
+        )
+        .foregroundStyle(lab.watching ? Color.orange : Color.secondary)
       }
-      Picker("Source", selection: $lab.live) {
-        Text("Sample").tag(false)
-        Text("Main display").tag(true)
+      Picker("Source", selection: $lab.source) {
+        ForEach(Lab.Source.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }.pickerStyle(.segmented).labelsHidden().disabled(lab.busy)
-      if lab.live {
+      switch lab.source {
+      case .display:
         Text(
-          "Scan captures the main display once, excluding this app. Screen Recording access is required. Clear removes the preview."
+          "Scan once or watch the main display until Stop. Requires Screen Recording. This app is excluded."
         ).font(.callout)
-      } else {
+      case .controls:
+        Text(
+          "Select Inspect, then switch apps within four seconds. Reads control labels in the focused window with Accessibility permission."
+        ).font(.callout)
+      case .sample:
         Picker("Sample", selection: $lab.scene) {
           ForEach(Scene.allCases, id: \.self) { option in Text(option.rawValue).tag(option) }
         }.disabled(lab.busy)
@@ -122,8 +201,15 @@ struct LabView: View {
         if lab.busy {
           Button("Stop", action: lab.stop).keyboardShortcut(.cancelAction)
         } else {
-          Button("Scan") { lab.scan(lab.live ? nil : lab.scene, target: target) }
-            .keyboardShortcut(.defaultAction).disabled(target.isEmpty)
+          if lab.source == .controls {
+            Button("Inspect") { lab.inspect(target: target) }.keyboardShortcut(.defaultAction)
+              .disabled(target.isEmpty)
+          } else {
+            Button("Scan") { lab.scan(lab.source == .display ? nil : lab.scene, target: target) }
+              .keyboardShortcut(.defaultAction).disabled(target.isEmpty)
+            Button(lab.source == .sample ? "Watch demo" : "Watch") { lab.watch(target: target) }
+              .disabled(target.isEmpty)
+          }
         }
         Button("Clear", action: lab.clear).disabled(lab.busy)
       }.controlSize(.large)
@@ -144,6 +230,10 @@ struct LabView: View {
                 }
               }
             }.padding(12)
+        } else if lab.source == .controls {
+          ContentUnavailableView(
+            lab.detection?.summary ?? "Inspect a window", systemImage: "accessibility",
+            description: Text("Main display · Global points · No screen capture"))
         } else if lab.busy {
           ProgressView()
         } else {
@@ -157,8 +247,22 @@ struct LabView: View {
       Divider()
       HStack {
         VStack(alignment: .leading, spacing: 4) {
-          Text("Synthetic OCR benchmark").font(.headline)
-          if let r = lab.report {
+          Picker("Benchmark", selection: $lab.moving) {
+            Text("Repeated frames").tag(false)
+            Text("Changing frames").tag(true)
+          }.pickerStyle(.segmented).labelsHidden().disabled(lab.busy).frame(width: 300)
+          if lab.moving {
+            if let r = lab.motionReport {
+              Text(
+                String(
+                  format: "%d/%d correct · p50 %.1f ms · p95 %.1f ms", r.correct, r.samples,
+                  r.p50Milliseconds, r.p95Milliseconds)
+              ).monospacedDigit()
+            } else {
+              Text("40 generated frames · Moving, duplicate and missing targets").foregroundStyle(
+                .secondary)
+            }
+          } else if let r = lab.report {
             Text(
               String(
                 format: "%d/%d correct · p50 %.1f ms · p95 %.1f ms", r.correct, r.samples,
@@ -172,9 +276,9 @@ struct LabView: View {
         Button("Run benchmark", action: lab.benchmark).disabled(lab.busy)
       }
     }.padding(24).frame(minWidth: 580, idealWidth: 720, minHeight: 560, idealHeight: 640)
-      .onAppear { lab.scan(lab.scene, target: target) }
-      .onChange(of: lab.live) { lab.clear() }
-      .onChange(of: lab.scene) { if !lab.live { lab.scan(lab.scene, target: target) } }
+      .onAppear { if lab.source == .sample { lab.scan(lab.scene, target: target) } }
+      .onChange(of: lab.source) { lab.clear() }
+      .onChange(of: lab.scene) { if lab.source == .sample { lab.scan(lab.scene, target: target) } }
       .onChange(of: lab.query) { lab.clear() }
       .onDisappear { lab.clear() }
   }

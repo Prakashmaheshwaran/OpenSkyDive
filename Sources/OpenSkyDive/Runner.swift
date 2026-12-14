@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 @main
 struct Runner {
@@ -14,12 +14,40 @@ struct Runner {
         print(String(decoding: try JSONEncoder().encode(result), as: UTF8.self))
         return
       }
+      if args == ["--benchmark-motion"] {
+        let result = try await MotionBenchmark.run()
+        print(String(decoding: try JSONEncoder().encode(result), as: UTF8.self))
+        return
+      }
+      if args == ["--fixtures"] {
+        for index in 0..<40 {
+          let fixture = try MotionFixture(index: index)
+          guard
+            let data = NSBitmapImageRep(cgImage: fixture.image).representation(
+              using: .png, properties: [:])
+          else { throw Failure("Failed to encode fixture") }
+          let record: [String: Any] = [
+            "png": data.base64EncodedString(),
+            "targets": fixture.targets.map { [$0.minX, $0.minY, $0.maxX, $0.maxY] },
+          ]
+          print(String(decoding: try JSONSerialization.data(withJSONObject: record), as: UTF8.self))
+        }
+        return
+      }
+      if args.count == 2, args[0] == "--ax" {
+        print("Switch to the target app within four seconds.")
+        try await Task.sleep(for: .seconds(4))
+        print(try await Accessibility.find(args[1]).summary)
+        return
+      }
       if args.isEmpty {
         try await run(target: nil)
       } else if args.count == 2, args[0] == "--find", !args[1].isEmpty {
         try await run(target: args[1])
       } else {
-        throw Failure("Usage: OpenSkyDive [--find 'Visible label' | --benchmark | --app]")
+        throw Failure(
+          "Usage: OpenSkyDive [--find 'Visible label' | --ax LABEL | --benchmark | --benchmark-motion | --fixtures | --app]"
+        )
       }
     } catch {
       FileHandle.standardError.write(Data("OpenSkyDive: \(error)\n".utf8))

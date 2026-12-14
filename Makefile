@@ -22,3 +22,10 @@ app:
 
 run: app
 	open $(APP)
+
+.PHONY: benchmark-motion benchmark-venus
+benchmark-motion:
+	swift run -c release OpenSkyDive --benchmark-motion
+
+benchmark-venus:
+	swift run -c release OpenSkyDive --fixtures | uv run --no-project --script Scripts/venus.py

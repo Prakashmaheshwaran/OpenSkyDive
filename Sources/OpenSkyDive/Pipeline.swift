@@ -18,8 +18,13 @@ struct Capture {
       false, onScreenWindowsOnly: true)
     guard let display = content.displays.first(where: { $0.displayID == CGMainDisplayID() })
     else { throw Failure("Main display unavailable") }
-    return Capture(
-      display: display, excluded: content.applications.filter { $0.processID == getpid() })
+    let excluded = content.applications.filter { $0.processID == getpid() }
+    if excluded.isEmpty
+      && (Bundle.main.bundleURL.pathExtension == "app" || CommandLine.arguments.contains("--app"))
+    {
+      throw Failure("Cannot exclude OpenSkyDive from capture. Try again with the window visible.")
+    }
+    return Capture(display: display, excluded: excluded)
   }
 
   func screenshot() async throws -> CGImage {
