@@ -2,12 +2,15 @@
 
 # OpenSkyDive
 
+[![Latest release](https://img.shields.io/github/v/release/Prakashmaheshwaran/OpenSkyDive?label=release&color=00846e)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/latest)
+[![Download for macOS](https://img.shields.io/badge/macOS-Download%20DMG-345882)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.1/OpenSkyDive-0.4.1.dmg)
+
 **An open-source, local-first alternative to OpenAI Skydive for macOS.**
 Find a button by its label, review the match, then approve a single click or
 Space press. OpenSkyDive uses Swift, Apple Vision and macOS Accessibility.
 No ChatGPT account, API key or model download is required for the demo.
 
-**[Download OpenSkyDive 0.4.1 for Mac (.dmg)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.1/OpenSkyDive-0.4.1.dmg)** · [Release notes and checksum](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/tag/v0.4.1) · [Build from source](#build-from-source)
+**[Download OpenSkyDive 0.4.1 for Mac (.dmg)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.1/OpenSkyDive-0.4.1.dmg)** · [Releases & checksums](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases) · [Version tags](https://github.com/Prakashmaheshwaran/OpenSkyDive/tags) · [Build from source](#build-from-source)
 
 ## Install on Mac
 
