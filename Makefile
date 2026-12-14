@@ -13,7 +13,8 @@ benchmark:
 
 app:
 	swift build -c release
-	mkdir -p $(APP)/Contents/MacOS
+	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
+	cp Resources/Pilot.icns $(APP)/Contents/Resources/
 	cp Resources/Info.plist $(APP)/Contents/
 	cp "$$(swift build -c release --show-bin-path)/OpenSkyDive" $(APP)/Contents/MacOS/
 	codesign --force --sign - $(APP)

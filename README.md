@@ -1,3 +1,5 @@
+<img src="Design/Logos/Pilot.png" width="112" alt="OpenSkyDive app icon">
+
 # OpenSkyDive
 
 A local-first macOS experiment in computer use. The first milestone is a **read-only

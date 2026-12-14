@@ -3,6 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key><string>OpenSkyDive</string>
+    <key>CFBundleIconFile</key><string>Pilot.icns</string>
     <key>CFBundleExecutable</key><string>OpenSkyDive</string>
     <key>CFBundleIdentifier</key><string>io.github.prakashmaheshwaran.OpenSkyDive</string>
     <key>CFBundlePackageType</key><string>APPL</string>
