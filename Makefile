@@ -7,7 +7,10 @@ check: .build/ButtonLab
 	swiftc -swift-version 6 $(SOURCES) $(wildcard Tests/*.swift) -o .build/checks
 	.build/checks
 	.build/ButtonLab --check
-	plutil -lint Resources/Info.plist
+	plutil -lint Resources/Info.plist Resources/Distribution.entitlements
+	bash -n Scripts/package-dmg.sh
+	bash -n Scripts/verify-release.sh
+	python3 -B -m unittest discover -s Tests -p test_signing.py
 
 benchmark:
 	swift run -c release OpenSkyDive --benchmark
@@ -58,3 +61,7 @@ check-live:
 	swiftc -swift-version 6 -parse-as-library Tests/Live/Fixture.swift -o .build/LiveFixture
 	swiftc -swift-version 6 $(SOURCES) Tests/Live/Exercise.swift -o .build/Exercise
 	.build/Exercise
+
+.PHONY: notarized-dmg
+notarized-dmg:
+	bash Scripts/package-dmg.sh --notarize

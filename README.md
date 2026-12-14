@@ -104,6 +104,25 @@ cd OpenSkyDive
 make run
 ```
 
+### Signing a release
+
+Open **Xcode → Settings → Apple Accounts** and sign in to a team with
+[Developer ID signing access](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/).
+Run `make notarized-dmg` with full Xcode installed. If there are multiple teams
+or no local distribution identity, pass `DEVELOPMENT_TEAM=YOURTEAMID` to make.
+Xcode can use the team’s cloud-managed Developer ID. The build does not need
+a private key file, a password in the repository, or an App Store submission.
+
+The command builds a universal app with the hardened runtime and microphone
+access, then asks Xcode to sign it and submit it to Apple. If you interrupt
+the wait, run the same command again with the same build. It resumes the
+submission saved in `.build/notary/`. Keep that archive until Apple responds.
+
+After Apple approves the app, Xcode exports it with a stapled ticket. The
+script packages that app in a DMG and a ZIP, checks both copies with Gatekeeper
+and writes SHA-256 checksums in `.build/dist/notarized/`. The signature and
+ticket cover the app inside each download. Publishing is a separate step.
+
 ## Developer lab
 
 Run `swift run OpenSkyDive --lab` to open the earlier perception lab for
@@ -117,7 +136,8 @@ The following diagram describes the lab’s combined check.
 
 | Command | Purpose |
 | --- | --- |
-| `make dmg` | Package the universal app and SHA-256 checksum in `.build/dist/` |
+| `make dmg` | Build an ad-hoc test image in `.build/dist/local/` |
+| `make notarized-dmg` | Sign and notarize the app, then verify and package the DMG and ZIP |
 | `make app` | Build and ad-hoc sign the local bundle at `.build/OpenSkyDive.app` |
 | `make run` | Build and open the app |
 | `make check-live` | Run a real typing and button test in a disposable process with terminal Accessibility access |

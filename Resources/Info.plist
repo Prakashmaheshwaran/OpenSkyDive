@@ -7,8 +7,8 @@
     <key>CFBundleExecutable</key><string>OpenSkyDive</string>
     <key>CFBundleIdentifier</key><string>io.github.prakashmaheshwaran.OpenSkyDive</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.4.2</string>
-    <key>CFBundleVersion</key><string>6</string>
+    <key>CFBundleShortVersionString</key><string>0.4.3</string>
+    <key>CFBundleVersion</key><string>7</string>
     <key>LSUIElement</key><true/>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSScreenCaptureUsageDescription</key><string>Scan or watch the main display for the label you request. Images stay in memory on this Mac.</string>
