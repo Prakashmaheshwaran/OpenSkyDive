@@ -2,10 +2,11 @@ APP := .build/OpenSkyDive.app
 SOURCES := $(filter-out %/Runner.swift,$(wildcard Sources/OpenSkyDive/*.swift))
 
 .PHONY: check benchmark app run
-check:
+check: .build/ButtonLab
 	swift build
-	swiftc -swift-version 6 $(SOURCES) Tests/Checks.swift -o .build/checks
+	swiftc -swift-version 6 $(SOURCES) $(wildcard Tests/*.swift) -o .build/checks
 	.build/checks
+	.build/ButtonLab --check
 	plutil -lint Resources/Info.plist
 
 benchmark:
@@ -29,3 +30,16 @@ benchmark-motion:
 
 benchmark-venus:
 	swift run -c release OpenSkyDive --fixtures | uv run --no-project --script Scripts/venus.py
+
+.PHONY: benchmark-dexter
+benchmark-dexter:
+	swift build -c release
+	.build/release/OpenSkyDive --fixtures | bash Scripts/dexter.sh
+
+.PHONY: button-lab
+button-lab: .build/ButtonLab
+	.build/ButtonLab
+
+.build/ButtonLab: Scripts/ButtonLab.swift $(addprefix Sources/OpenSkyDive/,Pipeline.swift Accessibility.swift Fusion.swift ReviewPanel.swift)
+	mkdir -p .build
+	swiftc -swift-version 6 $^ -o $@

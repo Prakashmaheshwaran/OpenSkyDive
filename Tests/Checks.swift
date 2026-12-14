@@ -40,9 +40,24 @@ struct Checks {
     precondition(report.samples == 30 && report.correct == 30 && report.falseProposals == 0)
     precondition(report.p50Milliseconds <= report.p95Milliseconds)
     checkAccessibility()
+    try runFusionChecks()
+    try await runInputChecks()
+    let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+    let size = CGSize(width: 340, height: 180)
+    let button = CGRect(x: 760, y: 670, width: 120, height: 40)
+    let panel = ReviewPanel.placement(size: size, visible: screen, avoiding: button)
+    precondition(panel.map { screen.contains($0) && !$0.intersects(button) } == true)
+    precondition(ReviewPanel.placement(size: size, visible: screen, avoiding: screen) == nil)
     try await checkMonitor()
     try await checkMotion()
     let lab = Lab()
+    lab.source = .combined
+    precondition(lab.action == nil)
+    lab.action = .click
+    lab.inspect(target: "Export")
+    precondition(lab.busy && lab.action == nil)
+    lab.stop()
+    lab.source = .sample
     lab.scan(.single, target: "Export")
     lab.stop()
     try await Task.sleep(for: .milliseconds(20))
@@ -60,7 +75,7 @@ struct Checks {
     lab.clear()
     precondition(lab.image == nil && lab.detection == nil)
     print(
-      "Passed OCR, coordinates, ambiguity, missing targets, timing, buffering, cancellation, session replacement, AX matching, stream monitoring and moving targets"
+      "Passed OCR, coordinates, ambiguity, missing targets, timing, buffering, cancellation, session replacement, AX matching, stream monitoring, moving targets, fusion, review placement and simulated input"
     )
   }
 

@@ -15,8 +15,11 @@ final class Lab: ObservableObject {
     case sample = "Sample"
     case display = "Main display"
     case controls = "Accessibility"
+    case combined = "Combined"
   }
   @Published var source = Source.sample
+  @Published var action: ControlledInput.Action?
+  private var review: ReviewPanel?
   @Published var watching = false
   @Published var moving = false
   @Published var motionReport: MotionBenchmark?
@@ -30,6 +33,9 @@ final class Lab: ObservableObject {
   private var job: Task<Void, Never>?
 
   func clear() {
+    review?.orderOut(nil)
+    review = nil
+    action = nil
     job?.cancel()
     job = nil
     watching = false
@@ -121,17 +127,66 @@ final class Lab: ObservableObject {
   }
 
   func inspect(target: String) {
+    let combined = source == .combined
+    let requested = combined ? action : nil
     start("Switch to the target window…") {
       for second in (1...4).reversed() {
         self.status = "Switch to the target window · \(second) s"
         try await Task.sleep(for: .seconds(1))
       }
       let start = ContinuousClock.now
+      if combined {
+        let result = try await Fusion.find(target)
+        try Task.checkCancellation()
+        self.image = result.image
+        self.detection = result.preview
+        self.status = result.summary
+        if let requested, case .found(let frame) = result.global {
+          do {
+            let ticket = try ControlledInput(target: target, result: result)
+            try await self.requestReview(ticket, action: requested, frame: frame)
+          } catch is CancellationError {
+            throw CancellationError()
+          } catch {
+            self.status = "Preview only · " + error.localizedDescription
+          }
+        }
+        return
+      }
       let result = try await Accessibility.find(target)
       try Task.checkCancellation()
       self.detection = result
       self.status = result.summary + " · " + String(milliseconds(start.duration(to: .now))) + " ms"
     }
+  }
+
+  private func requestReview(
+    _ ticket: ControlledInput, action: ControlledInput.Action, frame: CGRect
+  ) async throws {
+    let active = revision
+    let deadline = ContinuousClock.now + .seconds(20)
+    review = try ReviewPanel.makePanel(
+      app: ticket.appName, label: ticket.target,
+      action: action == .click ? "Click once" : "Press Space",
+      target: frame
+    ) { [weak self] approved in
+      guard let self, self.revision == active, self.review != nil else { return }
+      if !approved || ContinuousClock.now >= deadline {
+        self.stop()
+        return
+      }
+      self.start("Rechecking the button…") {
+        try await ticket.confirm(action)
+        self.status = "Sent \(action.rawValue) to \(ticket.appName) · \(ticket.target)"
+      }
+    }
+    review?.orderFrontRegardless()
+    status = "Waiting for confirmation · \(ticket.appName)"
+    try await Task.sleep(until: deadline, clock: .continuous)
+    try Task.checkCancellation()
+    review?.orderOut(nil)
+    review = nil
+    status = "Confirmation expired · No input sent"
   }
 
   func benchmark() {
@@ -167,14 +222,17 @@ struct LabView: View {
         VStack(alignment: .leading) {
           Text("Perception lab").font(.title2.bold())
           Text(
-            lab.source == .controls
-              ? "Accessibility · Local processing" : "Apple Vision · Local processing"
+            lab.source == .combined
+              ? "Accessibility + Vision · Local processing"
+              : lab.source == .controls
+                ? "Accessibility · Local processing" : "Apple Vision · Local processing"
           ).foregroundStyle(.secondary)
         }
         Spacer()
         Label(
           lab.watching
-            ? (lab.source == .sample ? "Sample running" : "Screen capture on") : "Preview only",
+            ? (lab.source == .sample ? "Sample running" : "Screen capture on")
+            : (lab.source == .combined ? "Confirm before input" : "Preview only"),
           systemImage: lab.watching ? "record.circle" : "eye"
         )
         .foregroundStyle(lab.watching ? Color.orange : Color.secondary)
@@ -191,6 +249,18 @@ struct LabView: View {
         Text(
           "Select Inspect, then switch apps within four seconds. Reads control labels in the focused window with Accessibility permission."
         ).font(.callout)
+      case .combined:
+        VStack(alignment: .leading, spacing: 8) {
+          Picker("After matching", selection: $lab.action) {
+            Text("Preview only").tag(ControlledInput.Action?.none)
+            Text("Review click").tag(ControlledInput.Action?.some(.click))
+            Text("Review Space").tag(ControlledInput.Action?.some(.space))
+          }.pickerStyle(.segmented).disabled(lab.busy)
+          Text(
+            "Inspect, then switch apps within four seconds. Requires Screen Recording and Accessibility. Space requires a focused button."
+          )
+          .font(.callout)
+        }
       case .sample:
         Picker("Sample", selection: $lab.scene) {
           ForEach(Scene.allCases, id: \.self) { option in Text(option.rawValue).tag(option) }
@@ -201,7 +271,7 @@ struct LabView: View {
         if lab.busy {
           Button("Stop", action: lab.stop).keyboardShortcut(.cancelAction)
         } else {
-          if lab.source == .controls {
+          if lab.source == .controls || lab.source == .combined {
             Button("Inspect") { lab.inspect(target: target) }.keyboardShortcut(.defaultAction)
               .disabled(target.isEmpty)
           } else {

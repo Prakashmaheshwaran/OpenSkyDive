@@ -53,13 +53,15 @@ enum Accessibility {
     return result
   }
 
-  @MainActor private static func frontmostPID() -> pid_t? {
+  @MainActor static func frontmostPID() -> pid_t? {
     NSWorkspace.shared.frontmostApplication?.processIdentifier
   }
 
   // AX calls are synchronous. Keep the tree walk off the main actor and budget both
   // individual messages and the entire search. Never report uniqueness on a partial walk.
-  private static func inspect(_ target: String, pid: pid_t, display: CGRect) throws -> Detection {
+  static func inspect(
+    _ target: String, pid: pid_t, display: CGRect, expectedWindow: AXUIElement? = nil
+  ) throws -> Detection {
     let deadline = ContinuousClock.now + .milliseconds(1500)
     let limit = 512
     func checkBudget() throws {
@@ -69,6 +71,7 @@ enum Accessibility {
     let app = AXUIElementCreateApplication(pid)
     try setTimeout(app)
     let window = try focusedWindow(app)
+    if let expectedWindow, !CFEqual(window, expectedWindow) { return .stale }
     var queue = [window]
     var index = 0
     var candidates = [Candidate]()
@@ -123,6 +126,12 @@ enum Accessibility {
     }
   }
 
+  static func window(for pid: pid_t) throws -> AXUIElement {
+    let app = AXUIElementCreateApplication(pid)
+    try setTimeout(app)
+    return try focusedWindow(app)
+  }
+
   private static func focusedWindow(_ app: AXUIElement) throws -> AXUIElement {
     var value: CFTypeRef?
     let status = AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value)
@@ -133,7 +142,7 @@ enum Accessibility {
   }
 
   // Never request AXValue, document text or selection contents.
-  private static func read(_ node: AXUIElement) throws -> [AnyObject] {
+  static func read(_ node: AXUIElement) throws -> [AnyObject] {
     let keys = [
       kAXSubroleAttribute, kAXTitleAttribute, kAXDescriptionAttribute,
       kAXPositionAttribute, kAXSizeAttribute,
@@ -155,7 +164,7 @@ enum Accessibility {
     return result
   }
 
-  private static func rect(_ position: AnyObject, _ size: AnyObject) -> CGRect? {
+  static func rect(_ position: AnyObject, _ size: AnyObject) -> CGRect? {
     var origin = CGPoint.zero
     var extent = CGSize.zero
     guard CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID(),

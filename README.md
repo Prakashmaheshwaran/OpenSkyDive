@@ -2,9 +2,10 @@
 
 # OpenSkyDive
 
-A local-first macOS experiment in computer use. The **read-only perception lab** combines
+A local-first macOS experiment in computer use. The **perception lab** combines
 Apple Vision, ScreenCaptureKit and Accessibility. It locates a text label in an image, outlines a unique match and
-measures the time it took. It never moves the pointer, clicks or types.
+measures the time it took. Preview is the default. Only Combined mode can send
+a single click or Space press after explicit confirmation.
 
 ## Launch the Mac app
 
@@ -34,8 +35,31 @@ make run
    can exceed the 512-element or 1.5-second search budget.
 
 The app writes no screen images to disk and makes no network requests.
-The optional Python benchmark downloads model files separately. It only receives
-generated fixtures from the Makefile.
+The optional Python benchmarks download model files separately. They receive
+only generated fixtures from the Makefile.
+
+## Try a confirmed action
+
+1. Run `make button-lab` in a second terminal. The separate test window has one
+   **Increment** button and an in-memory counter. Keep it visible on the main display.
+2. In OpenSkyDive, select **Combined**, enter **Increment** and leave **Preview only**
+   selected. Click **Inspect** and switch to the test window within four seconds.
+   Both Screen Recording and Accessibility permissions are required.
+3. Inspect the preview. The outlined control must have one exact Accessibility
+   match in the focused window and one matching Vision text line on the display.
+   Each rectangle must contain the other's center after scaling.
+4. To test a real click, choose **Review click**, inspect again and switch back.
+   Check the app and label in the floating panel. Cancel or let it expire after
+   20 seconds to send nothing. **Click once** requests a fresh scan and one click.
+   Confirm that the counter increased by exactly one. **Review Space** also
+   requires keyboard focus on that button. The next inspection defaults to preview.
+
+Input requires an enabled button under the center point. A changed app, window,
+display, element or frame blocks execution. The fresh observation must be under
+500 ms old at dispatch. The check and OS event delivery are separate operations,
+so the screen can still change between them. Use the test window first. A sent
+event does not verify the result, and the app never retries automatically.
+The optional model benchmarks have no connection to the input path.
 
 ## Development commands
 
@@ -46,6 +70,8 @@ generated fixtures from the Makefile.
 | `make check` | Compile and run permission-free checks, then validate the app manifest |
 | `make benchmark` | Print release-mode OCR metrics as JSON |
 | `make benchmark-motion` | Run Vision on 40 distinct generated images |
+| `make button-lab` | Open a disposable counter window for manual input tests |
+| `make benchmark-dexter` | Measure Dexter-1 pointer predictions with uv and Apple silicon |
 | `make benchmark-venus` | Run UI-Venus locally on the same 40 images with uv and Apple silicon |
 | `swift run OpenSkyDive --ax "Export"` | Inspect another app after a four-second delay |
 | `swift run OpenSkyDive` | Simulate a slow consumer and a producer of 12 frames |
@@ -79,7 +105,7 @@ The skipped count covers frames delivered to the buffer that OCR didn't process.
 The lab reports frame age at detection, including delivery delay when a display
 timestamp is available. Idle periods may produce no updates.
 
-Both changing-frame benchmarks use 1280 × 800 images with 24 unique targets,
+The changing-frame benchmarks use 1280 × 800 images with 24 unique targets,
 8 duplicates and 8 absent targets. The first inference is timed separately.
 The remaining 39 supply p50 and p95. All 40 count toward accuracy. An answer
 must land inside the single button or identify the correct reason to abstain.
@@ -99,18 +125,23 @@ cases. A second run reproduced the score. Keep this adapter experimental until
 the prompt, image preprocessing and quantization have been independently
 checked against the original checkpoint.
 
+The [Dexter-1 benchmark](Scripts/Dexter.md) measures one pointer prediction
+from two frames. It scores unique hits and missing targets separately. Dexter
+has no duplicate class. Its action sequence is discarded.
+
 ## Where to contribute
 
 - [Pipeline](Sources/OpenSkyDive/Pipeline.swift) defines the Grounder interface,
   typed detection results, capture and freshness check.
 - [Benchmark](Sources/OpenSkyDive/Benchmark.swift) generates the fixtures and scores results.
+- [Fusion](Sources/OpenSkyDive/Fusion.swift) combines display OCR with focused-window controls.
+- [Controlled input](Sources/OpenSkyDive/ControlledInput.swift) rechecks a single approved action.
 - [App](Sources/OpenSkyDive/SkyApp.swift) manages preview sessions and cancellation.
 - [CLI](Sources/OpenSkyDive/Runner.swift) exercises the latest-frame buffer.
 - [Checks](Tests/Checks.swift) covers matching, timing and session replacement.
 
-Next experiments include live capture latency, comparing Accessibility and
-Vision on the same window, and a separate Dexter gesture benchmark. Autonomous actions and voice control
-are outside this milestone. Please run `make check` before submitting changes.
+Next experiments include measuring live capture latency, verifying action outcomes,
+local planning and interruptible voice control. Please run `make check` before submitting changes.
 For performance results, include the chip, macOS version, input size, cache state
 and what was timed. Avoid attaching private screenshots.
 
