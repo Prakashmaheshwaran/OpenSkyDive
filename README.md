@@ -2,10 +2,33 @@
 
 # OpenSkyDive
 
-A local-first macOS experiment in computer use. The **perception lab** combines
-Apple Vision, ScreenCaptureKit and Accessibility. It locates a text label in an image, outlines a unique match and
-measures the time it took. Preview is the default. Only Combined mode can send
-a single click or Space press after explicit confirmation.
+OpenSkyDive is a local-first macOS app that finds controls by their visible
+labels. Try it on a generated screen without granting any permissions.
+[Launch the app](#launch-the-mac-app) or [try a confirmed click](#try-a-confirmed-action).
+
+## How a click works
+
+In **Combined** mode, type or dictate `Click Increment`. Review the plan, load
+it, then choose **Inspect**. Apple Vision reads the screen while Accessibility
+checks the focused window. Both must identify the same unique target.
+
+[![A click on Increment requires agreement between Vision and Accessibility, your approval and a fresh target check. The app sends one click and can check for a new label.](Design/Diagrams/workflow.svg)](Design/Diagrams/workflow.svg)
+
+Preview is the default. If the button moves, the window changes or the
+confirmation expires, OpenSkyDive sends no input. You can also approve a
+single Space press on a focused button.
+
+## How the local engines compare
+
+[![Changing-screen benchmark on an M5 Pro. Apple Vision scored 40 of 40 at 5.5 ms, Dexter-1 scored 11 at 199.8 ms and UI-Venus scored 2 at 590 ms. Times are warm medians.](Design/Diagrams/benchmarks.svg)](Design/Diagrams/benchmarks.svg)
+
+A correct answer locates the only **Export** button or identifies why there
+is no single target. Dexter predicts a pointer position from two frames and
+has no duplicate category. Vision and UI-Venus receive one frame each.
+These scores cover this synthetic task only. Both optional models run
+separately from desktop control.
+
+[Benchmark methods](#changing-frames-and-local-models) · [Dexter with identical frames](Scripts/Dexter.md#does-the-preceding-frame-matter)
 
 ## Launch the Mac app
 
