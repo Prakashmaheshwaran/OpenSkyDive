@@ -9,6 +9,20 @@ struct Runner {
         SkyApp.main()
         return
       }
+      if args == ["--benchmark-stream"] {
+        let result = try await StreamBenchmark.run()
+        print(String(decoding: try JSONEncoder().encode(result), as: UTF8.self))
+        return
+      }
+      if args.count == 2, args[0] == "--plan" {
+        let plan = try await Planner.plan(args[1])
+        let fields = [
+          "source": plan.source, "target": plan.target,
+          "action": plan.action?.rawValue ?? "Preview", "expected": plan.expected ?? "",
+        ]
+        print(String(decoding: try JSONEncoder().encode(fields), as: UTF8.self))
+        return
+      }
       if args == ["--benchmark"] {
         let result = try await Benchmark.run()
         print(String(decoding: try JSONEncoder().encode(result), as: UTF8.self))
@@ -46,7 +60,7 @@ struct Runner {
         try await run(target: args[1])
       } else {
         throw Failure(
-          "Usage: OpenSkyDive [--find 'Visible label' | --ax LABEL | --benchmark | --benchmark-motion | --fixtures | --app]"
+          "Usage: OpenSkyDive [--find 'Visible label' | --ax LABEL | --benchmark | --benchmark-motion | --benchmark-stream | --plan COMMAND | --fixtures | --app]"
         )
       }
     } catch {

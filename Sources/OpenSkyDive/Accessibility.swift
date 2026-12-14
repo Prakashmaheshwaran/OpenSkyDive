@@ -60,9 +60,9 @@ enum Accessibility {
   // AX calls are synchronous. Keep the tree walk off the main actor and budget both
   // individual messages and the entire search. Never report uniqueness on a partial walk.
   static func inspect(
-    _ target: String, pid: pid_t, display: CGRect, expectedWindow: AXUIElement? = nil
+    _ target: String, pid: pid_t, display: CGRect, expectedWindow: AXUIElement? = nil,
+    staticTextOnly: Bool = false, deadline: ContinuousClock.Instant = .now + .milliseconds(1500)
   ) throws -> Detection {
-    let deadline = ContinuousClock.now + .milliseconds(1500)
     let limit = 512
     func checkBudget() throws {
       try Task.checkCancellation()
@@ -89,10 +89,19 @@ enum Accessibility {
           description: attributes[2] as? String, subrole: subrole,
           frame: rect(attributes[3], attributes[4]) ?? .null)
         if candidate.matches(target) {
+          var eligible = true
+          if staticTextOnly {
+            var role: CFTypeRef?
+            guard
+              AXUIElementCopyAttributeValue(node, kAXRoleAttribute as CFString, &role) == .success,
+              let name = role as? String
+            else { throw Failure("Cannot verify the role of a matching label.") }
+            eligible = name == kAXStaticTextRole
+          }
           guard !candidate.frame.isNull else {
             throw Failure("A matching label has no accessible position or size.")
           }
-          candidates.append(candidate)
+          if eligible { candidates.append(candidate) }
         }
       }
 

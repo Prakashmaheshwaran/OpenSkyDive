@@ -19,7 +19,11 @@ final class Lab: ObservableObject {
   }
   @Published var source = Source.sample
   @Published var action: ControlledInput.Action?
+  @Published var drafting = false
+  @Published var expected = ""
+  private var verifying = false
   private var review: ReviewPanel?
+  private var stream = StreamWindow()
   @Published var watching = false
   @Published var moving = false
   @Published var motionReport: MotionBenchmark?
@@ -36,9 +40,12 @@ final class Lab: ObservableObject {
     review?.orderOut(nil)
     review = nil
     action = nil
+    expected = ""
+    verifying = false
     job?.cancel()
     job = nil
     watching = false
+    stream = StreamWindow()
     revision += 1
     busy = false
     image = nil
@@ -46,9 +53,23 @@ final class Lab: ObservableObject {
     status = "Ready"
   }
 
-  func stop() {
+  func apply(_ plan: Planner.Plan) {
     clear()
-    status = "Stopped"
+    query = plan.target
+    action = plan.action
+    expected = plan.expected ?? ""
+    status = "Plan loaded · Inspect to locate the target"
+  }
+
+  func stop() {
+    let metrics = watching ? stream.metrics : nil
+    let sent = verifying
+    clear()
+    if let metrics {
+      status = metrics.summary
+      return
+    }
+    status = sent ? "Input sent · Verification stopped" : "Stopped"
   }
 
   func start(_ message: String, operation: @escaping @MainActor () async throws -> Void) {
@@ -109,6 +130,7 @@ final class Lab: ObservableObject {
         try await Monitor.consume(frames, target: target) { observation in
           await MainActor.run {
             guard !Task.isCancelled else { return }
+            self.stream.record(observation)
             self.image = observation.frame.image
             self.detection = observation.result
             self.status = observation.summary
@@ -129,6 +151,7 @@ final class Lab: ObservableObject {
   func inspect(target: String) {
     let combined = source == .combined
     let requested = combined ? action : nil
+    let expectation = expected
     start("Switch to the target window…") {
       for second in (1...4).reversed() {
         self.status = "Switch to the target window · \(second) s"
@@ -144,7 +167,8 @@ final class Lab: ObservableObject {
         if let requested, case .found(let frame) = result.global {
           do {
             let ticket = try ControlledInput(target: target, result: result)
-            try await self.requestReview(ticket, action: requested, frame: frame)
+            let outcome = try Outcome(expected: expectation, result: result)
+            try await self.requestReview(ticket, action: requested, frame: frame, outcome: outcome)
           } catch is CancellationError {
             throw CancellationError()
           } catch {
@@ -161,14 +185,14 @@ final class Lab: ObservableObject {
   }
 
   private func requestReview(
-    _ ticket: ControlledInput, action: ControlledInput.Action, frame: CGRect
+    _ ticket: ControlledInput, action: ControlledInput.Action, frame: CGRect, outcome: Outcome?
   ) async throws {
     let active = revision
     let deadline = ContinuousClock.now + .seconds(20)
     review = try ReviewPanel.makePanel(
       app: ticket.appName, label: ticket.target,
       action: action == .click ? "Click once" : "Press Space",
-      target: frame
+      target: frame, expected: outcome?.expected
     ) { [weak self] approved in
       guard let self, self.revision == active, self.review != nil else { return }
       if !approved || ContinuousClock.now >= deadline {
@@ -176,7 +200,16 @@ final class Lab: ObservableObject {
         return
       }
       self.start("Rechecking the button…") {
-        try await ticket.confirm(action)
+        try await ticket.confirm(action, outcome: outcome)
+        if let outcome {
+          self.verifying = true
+          self.status = "Input sent · Checking for “\(outcome.expected)”…"
+          let result = try await outcome.verify()
+          try Task.checkCancellation()
+          self.verifying = false
+          self.status = "Input sent · " + result.summary
+          return
+        }
         self.status = "Sent \(action.rawValue) to \(ticket.appName) · \(ticket.target)"
       }
     }
@@ -251,11 +284,20 @@ struct LabView: View {
         ).font(.callout)
       case .combined:
         VStack(alignment: .leading, spacing: 8) {
-          Picker("After matching", selection: $lab.action) {
-            Text("Preview only").tag(ControlledInput.Action?.none)
-            Text("Review click").tag(ControlledInput.Action?.some(.click))
-            Text("Review Space").tag(ControlledInput.Action?.some(.space))
-          }.pickerStyle(.segmented).disabled(lab.busy)
+          HStack {
+            Button("Plan command…", systemImage: "text.bubble") {
+              lab.drafting = true
+            }.disabled(lab.busy)
+            Picker("After matching", selection: $lab.action) {
+              Text("Preview only").tag(ControlledInput.Action?.none)
+              Text("Review click").tag(ControlledInput.Action?.some(.click))
+              Text("Review Space").tag(ControlledInput.Action?.some(.space))
+            }.pickerStyle(.segmented).labelsHidden().disabled(lab.busy)
+          }
+          if lab.action != nil {
+            TextField("Optional new text to check after input", text: $lab.expected)
+              .textFieldStyle(.roundedBorder)
+          }
           Text(
             "Inspect, then switch apps within four seconds. Requires Screen Recording and Accessibility. Space requires a focused button."
           )
@@ -267,7 +309,15 @@ struct LabView: View {
         }.disabled(lab.busy)
       }
       HStack {
-        TextField("Exact label", text: $lab.query).textFieldStyle(.roundedBorder).disabled(lab.busy)
+        TextField(
+          "Exact label",
+          text: Binding(
+            get: { lab.query },
+            set: { value in
+              lab.clear()
+              lab.query = value
+            })
+        ).textFieldStyle(.roundedBorder).disabled(lab.busy)
         if lab.busy {
           Button("Stop", action: lab.stop).keyboardShortcut(.cancelAction)
         } else {
@@ -349,7 +399,7 @@ struct LabView: View {
       .onAppear { if lab.source == .sample { lab.scan(lab.scene, target: target) } }
       .onChange(of: lab.source) { lab.clear() }
       .onChange(of: lab.scene) { if lab.source == .sample { lab.scan(lab.scene, target: target) } }
-      .onChange(of: lab.query) { lab.clear() }
+      .sheet(isPresented: $lab.drafting) { CommandSheet(apply: lab.apply) }
       .onDisappear { lab.clear() }
   }
 }

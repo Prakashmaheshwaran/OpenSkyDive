@@ -76,4 +76,21 @@ func runInputChecks() async throws {
     fatalError("Expected cancellation")
   } catch is CancellationError {}
   precondition(sent == [.click, .space])
+
+  let alreadyDone = Outcome(expected: "Done") { _ in .found(bounds) }
+  let guarded = ticket { fatalError("Pre-existing result must block refresh") }
+  do {
+    try await guarded.confirm(.click, outcome: alreadyDone)
+    fatalError("Should not send input for a completed task")
+  } catch is Failure {}
+  try await blocked(guarded)
+  precondition(sent == [.click, .space])
+
+  let absent = Outcome(expected: "Done", interval: .zero) { _ in .missing }
+  let once = ticket { button() }
+  try await once.confirm(.click, outcome: absent)
+  let status = try await absent.verify()
+  precondition(status == .missing)
+  try await blocked(once)
+  precondition(sent == [.click, .space, .click])
 }

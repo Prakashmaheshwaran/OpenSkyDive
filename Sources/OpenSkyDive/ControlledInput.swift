@@ -57,12 +57,15 @@ final class ControlledInput {
     self.post = post
   }
 
-  func confirm(_ action: Action) async throws {
+  func confirm(_ action: Action, outcome: Outcome? = nil) async throws {
     guard !consumed else { throw Failure("Already used. Inspect again.") }
     consumed = true  // Consume even on cancellation or a failed recheck.
     try Task.checkCancellation()
     let deadline = preview.captured + .seconds(30)
     guard ContinuousClock.now < deadline else { throw Failure("Preview expired. Inspect again.") }
+    // Consume the approval even when the expected result is already present.
+    try await outcome?.prepare()
+    try Task.checkCancellation()
     let current = try await refresh()
     try Task.checkCancellation()
     let now = ContinuousClock.now

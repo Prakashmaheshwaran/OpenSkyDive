@@ -43,3 +43,7 @@ button-lab: .build/ButtonLab
 .build/ButtonLab: Scripts/ButtonLab.swift $(addprefix Sources/OpenSkyDive/,Pipeline.swift Accessibility.swift Fusion.swift ReviewPanel.swift)
 	mkdir -p .build
 	swiftc -swift-version 6 $^ -o $@
+
+.PHONY: benchmark-stream
+benchmark-stream:
+	swift run -c release OpenSkyDive --benchmark-stream

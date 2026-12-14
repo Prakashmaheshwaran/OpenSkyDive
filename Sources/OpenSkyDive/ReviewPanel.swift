@@ -20,7 +20,7 @@ final class ReviewPanel: NSPanel {
   }
 
   static func makePanel(
-    app: String, label: String, action: String, target: CGRect,
+    app: String, label: String, action: String, target: CGRect, expected: String? = nil,
     respond: @escaping @MainActor (Bool) -> Void
   ) throws -> ReviewPanel {
     let content = NSHostingView(
@@ -29,6 +29,7 @@ final class ReviewPanel: NSPanel {
           Label("OpenSkyDive · Review once", systemImage: "scope").font(.headline)
           Text(app).bold()
           Text("Button “\(label)”").textSelection(.disabled)
+          if let expected { Text("Check for “\(expected)” afterward") }
           Text("Keep the target window focused. Expires in 20 seconds.")
             .font(.callout).foregroundStyle(.secondary)
           HStack {

@@ -19,6 +19,7 @@ final class ButtonLab: NSObject, NSApplicationDelegate {
     button.frame = NSRect(x: 120, y: 90, width: 180, height: 44)
     counter.frame = NSRect(x: 20, y: 48, width: 380, height: 24)
     counter.alignment = .center
+    counter.setAccessibilityLabel(counter.stringValue)
     window.contentView?.addSubview(button)
     window.contentView?.addSubview(counter)
     if CommandLine.arguments.contains("--check") {
@@ -74,6 +75,7 @@ final class ButtonLab: NSObject, NSApplicationDelegate {
   @objc func increment() {
     count += 1
     counter.stringValue = "Activations · \(count)"
+    counter.setAccessibilityLabel(counter.stringValue)
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

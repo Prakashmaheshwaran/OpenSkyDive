@@ -14,16 +14,19 @@ enum Monitor {
   typealias Frames = AsyncThrowingStream<Frame, Error>
 
   // Rehearse the same consumer and cancellation path without screen permissions.
-  static func samples() -> Frames {
+  static func samples(limit: Int = .max, interval: Duration = .milliseconds(650)) -> Frames {
     let (frames, sink) = Frames.makeStream(bufferingPolicy: .bufferingNewest(1))
     let producer = Task.detached {
       do {
         var id = 0
-        while !Task.isCancelled {
+        var next = ContinuousClock.now
+        while !Task.isCancelled && id < limit {
           let fixture = try MotionFixture(index: id % 40)
           id += 1
           sink.yield(Frame(id: id, captured: .now, image: fixture.image))
-          try await Task.sleep(for: .milliseconds(650))
+          if id == limit { break }
+          next = max(next + interval, .now)
+          try await Task.sleep(until: next, clock: .continuous)
         }
         sink.finish()
       } catch { sink.finish(throwing: error) }

@@ -34,9 +34,32 @@ make run
    from the upper left, restricted to the main display. Large or slow windows
    can exceed the 512-element or 1.5-second search budget.
 
-The app writes no screen images to disk and makes no network requests.
+The app writes no screen images to disk. Command planning and dictation use
+on-device processing. There is no cloud fallback for speech.
 The optional Python benchmarks download model files separately. They receive
 only generated fixtures from the Makefile.
+
+## Plan a command
+
+In **Combined**, open **Plan command…**. Type a single command or choose
+**Dictate**. Try `Find Export`, `Click Increment`, or `Press Space on Increment`.
+Use double quotes around labels with punctuation or words like “and”.
+**Preview plan** shows the action, exact target and optional expected text.
+**Load plan** fills the controls. You can edit them before **Inspect**.
+Editing the target resets the action and expectation.
+
+The local parser accepts one step. On supported Macs with an available Apple
+Foundation Model (macOS 26+), the model also classifies the verb using a
+placeholder for the target. The parser supplies the labels. A disagreement
+blocks the plan. When the model is unavailable, the parser works alone.
+The CLI's `--plan` prints a proposal without inspecting or operating the desktop.
+
+Dictation requires Microphone and Speech Recognition access and on-device
+US English recognition. Partial text appears for up to 12 seconds. **Finish**
+keeps the current text. **Discard recording** or saying “stop listening”
+discards it. Voice cancellation only applies while dictating. The microphone
+is off during inspection and execution. Use the review panel's **Cancel**
+or **Stop** in the lab to interrupt a pending operation.
 
 ## Try a confirmed action
 
@@ -54,6 +77,16 @@ only generated fixtures from the Makefile.
    Confirm that the counter increased by exactly one. **Review Space** also
    requires keyboard focus on that button. The next inspection defaults to preview.
 
+To check the result on a fresh counter, plan
+`Click "Increment" and expect "Activations · 1"` or enter `Activations · 1`
+in the optional result field. Before sending input, the app checks that this
+static Accessibility label is absent. After sending, it looks for one matching
+title or description in the same focused window up to ten times over at most
+two seconds. It reports missing, duplicate, changed-window and unavailable
+results. Some apps expose text only as a value, which this check does not read.
+Seeing the label cannot prove the action caused it. Stopping after dispatch
+cancels verification only.
+
 Input requires an enabled button under the center point. A changed app, window,
 display, element or frame blocks execution. The fresh observation must be under
 500 ms old at dispatch. The check and OS event delivery are separate operations,
@@ -69,6 +102,8 @@ The optional model benchmarks have no connection to the input path.
 | `make run` | Build and open the app |
 | `make check` | Compile and run permission-free checks, then validate the app manifest |
 | `make benchmark` | Print release-mode OCR metrics as JSON |
+| `make benchmark-stream` | Replay 120 generated frames at a target of 30 fps and report age and skipped frames |
+| `swift run OpenSkyDive --plan "Find Export"` | Preview a single local command as JSON |
 | `make benchmark-motion` | Run Vision on 40 distinct generated images |
 | `make button-lab` | Open a disposable counter window for manual input tests |
 | `make benchmark-dexter` | Measure Dexter-1 pointer predictions with uv and Apple silicon |
@@ -103,7 +138,11 @@ Repeated fixtures are a regression check, not an estimate of desktop accuracy.
 The stream requests up to 30 frames per second and keeps one waiting frame.
 The skipped count covers frames delivered to the buffer that OCR didn't process.
 The lab reports frame age at detection, including delivery delay when a display
-timestamp is available. Idle periods may produce no updates.
+timestamp is available. Idle periods may produce no updates. Stop shows
+session totals and median and p95 frame age for the last 120 scans. The
+synthetic stream benchmark uses this same buffer and consumer. It includes
+the first scan and waiting time after rendering. It excludes display capture,
+fixture rendering, UI drawing and event delivery.
 
 The changing-frame benchmarks use 1280 × 800 images with 24 unique targets,
 8 duplicates and 8 absent targets. The first inference is timed separately.
@@ -140,8 +179,8 @@ has no duplicate class. Its action sequence is discarded.
 - [CLI](Sources/OpenSkyDive/Runner.swift) exercises the latest-frame buffer.
 - [Checks](Tests/Checks.swift) covers matching, timing and session replacement.
 
-Next experiments include measuring live capture latency, verifying action outcomes,
-local planning and interruptible voice control. Please run `make check` before submitting changes.
+Next experiments include validating more real app outcomes and measuring
+interruption latency during supervised input. Please run `make check` before submitting changes.
 For performance results, include the chip, macOS version, input size, cache state
 and what was timed. Avoid attaching private screenshots.
 

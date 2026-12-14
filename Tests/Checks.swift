@@ -42,6 +42,9 @@ struct Checks {
     checkAccessibility()
     try runFusionChecks()
     try await runInputChecks()
+    try await runVoiceChecks()
+    try await runPlannerChecks()
+    try await runOutcomeChecks()
     let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
     let size = CGSize(width: 340, height: 180)
     let button = CGRect(x: 760, y: 670, width: 120, height: 40)
@@ -53,9 +56,12 @@ struct Checks {
     let lab = Lab()
     lab.source = .combined
     precondition(lab.action == nil)
-    lab.action = .click
-    lab.inspect(target: "Export")
-    precondition(lab.busy && lab.action == nil)
+    let plan = try await Planner.plan("Click Increment expect Done", useModel: false)
+    lab.apply(plan)
+    precondition(lab.action == .click && lab.query == "Increment" && lab.expected == "Done")
+    precondition(!lab.busy && lab.image == nil)
+    lab.inspect(target: lab.query)
+    precondition(lab.busy && lab.action == nil && lab.expected.isEmpty)
     lab.stop()
     lab.source = .sample
     lab.scan(.single, target: "Export")
@@ -67,7 +73,7 @@ struct Checks {
     precondition(lab.busy && lab.watching && lab.image != nil)
     lab.stop()
     try await Task.sleep(for: .milliseconds(700))
-    precondition(!lab.busy && !lab.watching && lab.image == nil && lab.status == "Stopped")
+    precondition(!lab.busy && !lab.watching && lab.image == nil && lab.status.contains("scanned"))
     lab.scan(.single, target: "Export")
     lab.scan(.duplicate, target: "Export")
     for _ in 0..<200 where lab.busy { try await Task.sleep(for: .milliseconds(10)) }
@@ -75,7 +81,7 @@ struct Checks {
     lab.clear()
     precondition(lab.image == nil && lab.detection == nil)
     print(
-      "Passed OCR, coordinates, ambiguity, missing targets, timing, buffering, cancellation, session replacement, AX matching, stream monitoring, moving targets, fusion, review placement and simulated input"
+      "Passed OCR, coordinates, ambiguity, missing targets, timing, buffering, cancellation, session replacement, AX matching, stream monitoring, moving targets, fusion, review placement, simulated input, plans, dictation, verification and stream statistics"
     )
   }
 
@@ -120,6 +126,13 @@ struct Checks {
     precondition(results.map { $0.frame.id } == [2, 4])
     precondition(results.map { $0.processed } == [1, 2])
     precondition(results.map { $0.result } == [.stale, expected])
+
+    var window = StreamWindow()
+    precondition(window.metrics == nil)
+    results.forEach { window.record($0) }
+    let metrics = window.metrics!
+    precondition(metrics.scanned == 2 && metrics.skipped == 2 && metrics.stale == 1)
+    precondition(metrics.p95Milliseconds >= 1000)
 
     // Cancel during inference, after the stream has already delivered a frame.
     let (pending, input) = Monitor.Frames.makeStream()
