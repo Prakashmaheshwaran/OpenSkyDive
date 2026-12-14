@@ -3,7 +3,7 @@
 # OpenSkyDive
 
 [![Latest release](https://img.shields.io/github/v/release/Prakashmaheshwaran/OpenSkyDive?label=release&color=00846e)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/latest)
-[![Download for macOS](https://img.shields.io/badge/macOS-Download%20DMG-345882)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.2/OpenSkyDive-0.4.2.dmg)
+[![Download for macOS](https://img.shields.io/badge/macOS-Download%20DMG-345882)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.3/OpenSkyDive-0.4.3.dmg)
 
 **A local, open-source command bar for macOS.** Press **Option + Space** over
 any app and tell OpenSkyDive what to do. Open an app, find a control, scroll,
@@ -11,23 +11,24 @@ press a button or insert text without leaving the window you’re working in.
 
 <img src="Design/Assistant.png" width="540" alt="OpenSkyDive floating command bar with a microphone, text entry and example requests">
 
-**[Download OpenSkyDive 0.4.2 for Mac (.dmg)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.2/OpenSkyDive-0.4.2.dmg)** · [Releases & checksums](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases) · [Version tags](https://github.com/Prakashmaheshwaran/OpenSkyDive/tags) · [Build from source](#build-from-source)
+**[Download OpenSkyDive 0.4.3 for Mac (.dmg)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.3/OpenSkyDive-0.4.3.dmg)** · [ZIP](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.3/OpenSkyDive-0.4.3.zip) · [Releases & checksums](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases) · [Version tags](https://github.com/Prakashmaheshwaran/OpenSkyDive/tags) · [Build from source](#build-from-source)
 
 ## Install on Mac
 
 Requires macOS 14 or later. The universal app includes Apple silicon and Intel builds.
 
-1. Open the DMG and drag **OpenSkyDive** into **Applications**.
-2. Eject the disk image and launch **OpenSkyDive** from Applications.
-3. Type `Open Calculator` and press Return. This works without Accessibility
-   permission. Use the cursor icon in the menu bar to reopen or quit the app.
+1. Quit any older copy of OpenSkyDive from its menu bar icon.
+2. Open the DMG, drag **OpenSkyDive** into **Applications** and choose
+   **Replace** if prompted. Eject the disk image.
+3. Launch **OpenSkyDive** from Applications. If macOS asks whether to open
+   an app downloaded from the internet, check the name and choose **Open**.
+4. Type `Open Calculator` and press Return. This works without Accessibility
+   permission. Use **Option + Space** to bring back the command bar.
 
-> [!IMPORTANT]
-> This community build is ad-hoc signed and has not been notarized by Apple.
-> macOS may block the first launch. Only if you trust the download and have
-> verified its checksum, follow [Apple’s first-launch instructions](https://support.apple.com/en-us/102445)
-> under **System Settings → Privacy & Security → Open Anyway**.
-> You can also build from source.
+OpenSkyDive 0.4.3 is signed with Developer ID and notarized by Apple.
+If you see “Apple could not verify” on an older version, download the current
+release and make sure you open the copy in Applications. You can also unzip
+the ZIP and drag the same app into Applications.
 
 ## Try a task
 
