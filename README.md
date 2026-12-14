@@ -2,9 +2,30 @@
 
 # OpenSkyDive
 
-OpenSkyDive is a local-first macOS app that finds controls by their visible
-labels. Try it on a generated screen without granting any permissions.
-[Launch the app](#launch-the-mac-app) or [try a confirmed click](#try-a-confirmed-action).
+**An open-source, local-first alternative to OpenAI Skydive for macOS.**
+Find a button by its label, review the match, then approve a single click or
+Space press. OpenSkyDive uses Swift, Apple Vision and macOS Accessibility.
+No ChatGPT account, API key or model download is required for the demo.
+
+**[Download OpenSkyDive 0.4.1 for Mac (.dmg)](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/download/v0.4.1/OpenSkyDive-0.4.1.dmg)** · [Release notes and checksum](https://github.com/Prakashmaheshwaran/OpenSkyDive/releases/tag/v0.4.1) · [Build from source](#build-from-source)
+
+## Install on Mac
+
+Requires macOS 14 or later. The universal app includes Apple silicon and Intel builds.
+
+1. Open the DMG and drag **OpenSkyDive** into **Applications**.
+2. Eject the disk image and launch **OpenSkyDive** from Applications.
+3. Try **Watch demo** to follow a moving button. The sample needs no permissions.
+   Press **Stop** to see the frame timings.
+
+> [!IMPORTANT]
+> This community build is ad-hoc signed and has not been notarized by Apple.
+> macOS may block the first launch. Only if you trust the download and have
+> verified its checksum, follow [Apple’s first-launch instructions](https://support.apple.com/en-us/102445)
+> under **System Settings → Privacy & Security → Open Anyway**.
+> You can also build from source.
+
+[Plan a command](#plan-a-command) · [Try a confirmed click](#try-a-confirmed-action) · [Compare benchmarks](#openskydive-vs-openai-skydive)
 
 ## How a click works
 
@@ -18,7 +39,24 @@ Preview is the default. If the button moves, the window changes or the
 confirmation expires, OpenSkyDive sends no input. You can also approve a
 single Space press on a focused button.
 
-## How the local engines compare
+## OpenSkyDive vs OpenAI Skydive
+
+[OpenAI Skydive](https://openai.com/index/meet-skydive/) can navigate across
+apps, type and respond to guidance during a task. OpenSkyDive is an independent,
+MIT-licensed project focused on one supervised action at a time. It supports
+typed commands and on-device US English dictation. You review each action
+before it runs.
+
+| Benchmark | What was measured | Reported result |
+| --- | --- | --- |
+| [OpenAI Skydive on OSWorld 2.1](https://openai.com/index/meet-skydive/) | Completing desktop tasks with GPT-6.1 Terra | About 2 minutes per task, compared with 11 minutes for OpenAI’s earlier ChatGPT computer use |
+| [OpenSkyDive on changing frames](#changing-frames-and-local-models) | Apple Vision locating a label or identifying a missing or duplicate target on an M5 Pro | 40/40 correct, 5.5 ms warm median per image |
+| OpenSkyDive stream replay | Frame age at detection for 120 generated frames on an M5 Pro | 11.2 ms median, 12.5 ms p95, 0 skipped |
+
+OpenSkyDive has no OSWorld 2.1 result. Detecting a label measures just one part
+of a desktop task, so these figures cannot establish which app is faster.
+
+### How the local engines compare
 
 [![Changing-screen benchmark on an M5 Pro. Apple Vision scored 40 of 40 at 5.5 ms, Dexter-1 scored 11 at 199.8 ms and UI-Venus scored 2 at 590 ms. Times are warm medians.](Design/Diagrams/benchmarks.svg)](Design/Diagrams/benchmarks.svg)
 
@@ -30,7 +68,7 @@ separately from desktop control.
 
 [Benchmark methods](#changing-frames-and-local-models) · [Dexter with identical frames](Scripts/Dexter.md#does-the-preceding-frame-matter)
 
-## Launch the Mac app
+## Build from source
 
 Use macOS 14 or newer with the Swift 6 toolchain and macOS SDK. No API keys,
 model weights or third-party packages are required.
@@ -40,6 +78,8 @@ git clone https://github.com/Prakashmaheshwaran/OpenSkyDive.git
 cd OpenSkyDive
 make run
 ```
+
+## Explore the app
 
 1. The app starts with a generated document and outlines **Export**.
 2. Switch the sample to **Duplicate** or **Missing**. Both should suppress the outline.
@@ -121,6 +161,7 @@ The optional model benchmarks have no connection to the input path.
 
 | Command | Purpose |
 | --- | --- |
+| `make dmg` | Package the universal app and SHA-256 checksum in `.build/dist/` |
 | `make app` | Build and ad-hoc sign the local bundle at `.build/OpenSkyDive.app` |
 | `make run` | Build and open the app |
 | `make check` | Compile and run permission-free checks, then validate the app manifest |

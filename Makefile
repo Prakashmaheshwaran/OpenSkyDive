@@ -47,3 +47,7 @@ button-lab: .build/ButtonLab
 .PHONY: benchmark-stream
 benchmark-stream:
 	swift run -c release OpenSkyDive --benchmark-stream
+
+.PHONY: dmg
+dmg:
+	bash Scripts/package-dmg.sh
