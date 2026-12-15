@@ -44,7 +44,23 @@ struct Checks {
     try await runInputChecks()
     try await runVoiceChecks()
     try await runDesktopActionChecks()
-    try await runTaskPlannerChecks()
+    try WindowContextChecks.run()
+    try await DirectInputChecks.run()
+    try await WindowStreamChecks.run()
+    try await RemoteModelChecks.run()
+    try await LocalRuntimeChecks.run()
+    AgentPointerChecks.run()
+    PointerChecks.run()
+    try TimelineChecks.run()
+    try VisualTimelineChecks.run()
+    AssistantChecks.run()
+    VisualRegionChecks.run()
+    try await AgentChecks.run()
+    try await NameChoiceChecks.run()
+    try await ToggleScopeChecks.run()
+    try await FreefallChecks.run()
+    try await RefreshChecks.run()
+    try await PanelChecks.run()
     try await runPlannerChecks()
     try await runOutcomeChecks()
     let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
@@ -83,7 +99,7 @@ struct Checks {
     lab.clear()
     precondition(lab.image == nil && lab.detection == nil)
     print(
-      "Passed OCR, coordinates, ambiguity, missing targets, timing, buffering, cancellation, session replacement, AX matching, stream monitoring, moving targets, fusion, review placement, simulated input, plans, dictation, verification and stream statistics"
+      "Passed OCR, coordinates, ambiguity, missing targets, timing, buffering, cancellation, session replacement, AX matching, stream monitoring, moving targets, fusion, review placement, command cancellation, AI action validation, provider consent boundaries, local runtime, voice steering, verification and stream statistics"
     )
   }
 

@@ -28,7 +28,7 @@ archs=$(lipo -archs "$bin")
 [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || { echo "Missing architecture: $archs" >&2; exit 1; }
 strip -S "$bin"
 cp Resources/Info.plist "$app/Contents/"
-cp Resources/Pilot.icns LICENSE "$app/Contents/Resources/"
+cp Resources/Pilot.icns LICENSE Resources/Freefall-LICENSE.txt "$app/Contents/Resources/"
 codesign --force --sign - --options runtime --entitlements Resources/Distribution.entitlements "$app"
 codesign --verify --strict --all-architectures "$app"
 if [[ "$out" == .build/dist/notarized ]]; then

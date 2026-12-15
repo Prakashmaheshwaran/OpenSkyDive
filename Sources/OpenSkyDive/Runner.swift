@@ -10,8 +10,16 @@ struct Runner {
         return
       }
       if args.count == 2, args[0] == "--task" {
-        let steps = try await TaskPlanner.plan(args[1])
-        for (index, step) in steps.enumerated() { print("\(index + 1). \(step.summary)") }
+        // A permission-free dry run. No desktop access, launch, or event delivery.
+        var request = AgentRequest(
+          goal: args[1],
+          screen: AgentScreen(
+            app: "Desktop", canControl: false, limitation: "Dry run. No window supplied."))
+        let model = OnDeviceModel()
+        if let intent = try await model.interpret(request.goal) { request.scope(to: intent) }
+        let step = try await model.next(request)
+        try step.validate(for: request)
+        print(String(decoding: try JSONEncoder().encode(step), as: UTF8.self))
         return
       }
       if args == ["--app"] || Bundle.main.bundleURL.pathExtension == "app" {

@@ -1,47 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 354" width="880" height="354" role="img" aria-labelledby="title desc">
-  <title id="title">How OpenSkyDive checks a click</title>
-  <desc id="desc">The command Click Increment leads to two independent checks. Vision finds the text and Accessibility finds the button. One matching location allows review. Approval triggers a fresh check before one click and an optional result check.</desc>
-  <rect width="880" height="354" rx="18" fill="#12233e"/>
-  <g fill="none" stroke="#67dfc5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M219 132h15q14 0 14-14V86q0-14 14-14h17m-31 46v60q0 14 14 14h17M529 72h17q14 0 14 14v92q0 14-14 14h-17m31-60h31"/>
-    <path d="m273 66 6 6-6 6m0 108 6 6-6 6m312-72 6 6-6 6"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="434" viewBox="0 0 1160 434" role="img" aria-labelledby="title desc">
+  <title id="title">One goal, a fresh look after every step</title>
+  <desc id="desc">A user asks to change a chart. OpenSkyDive reads the active window, proposes one action, gets approval and checks the updated chart. The user can steer or stop the next step.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2="1"><stop stop-color="#192d3e"/><stop offset="1" stop-color="#0b1220"/></linearGradient>
+    <marker id="go" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0 0 8 4 0 8z" fill="#65e8c5"/></marker>
+    <style>
+      text { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; fill:#f6fafc }
+      .step {fill:#67edc9; font-size:14px; font-weight:700; letter-spacing:1.6px}
+      .caption {fill:#c3d2df; font-size:17px}
+      .label {font-size:18px; font-weight:600}
+      .line {stroke:#65e8c5; stroke-width:2.2; fill:none; marker-end:url(#go)}
+    </style>
+  </defs>
+  <rect width="1160" height="434" rx="26" fill="url(#night)"/>
+  <text x="39" y="48" class="step">THE ACTION LOOP</text>
+  <text x="39" y="92" font-size="32" font-weight="600">“Show the whole year as a line chart.”</text>
+  <g transform="translate(902 34)">
+    <rect width="218" height="48" rx="24" fill="#263b4c"/>
+    <g stroke="#69eecb" stroke-width="3.5" stroke-linecap="round"><path d="M24 22v5m6-13v20m6-16v12m6-8v5"/></g>
+    <text x="57" y="31" font-size="17">Speak or type</text>
   </g>
-  <g font-family="Arial, Helvetica, sans-serif" fill="#f7fbff">
-    <g fill="#203858" stroke="#415b7d">
-      <rect x="26" y="79" width="193" height="106" rx="13"/>
-      <rect x="287" y="28" width="242" height="88" rx="13"/>
-      <rect x="287" y="148" width="242" height="88" rx="13"/>
-    </g>
-    <g font-size="14" font-weight="bold" letter-spacing="1.6" fill="#83ebd5">
-      <text x="44" y="114">YOUR PLAN</text>
-      <text x="307" y="63">APPLE VISION</text>
-      <text x="307" y="183">ACCESSIBILITY</text>
-    </g>
-    <text x="44" y="149" font-size="20" font-weight="bold">Click Increment</text>
-    <g font-size="18">
-      <text x="307" y="91">Find the visible text</text>
-      <text x="307" y="211">Find the control</text>
-    </g>
-    <rect x="599" y="40" width="255" height="184" rx="13" fill="#f4f8ff"/>
-    <path d="M599 73H854" stroke="#c8d6e5"/>
-    <g fill="#91a7c1"><circle cx="619" cy="57" r="4"/><circle cx="633" cy="57" r="4"/><circle cx="647" cy="57" r="4"/></g>
-    <rect x="648" y="99" width="157" height="48" rx="9" fill="#182a49"/>
-    <text x="726" y="130" font-size="19" text-anchor="middle" font-weight="bold">Increment</text>
-    <path d="M641 105V92h14m143 0h14v13m0 36v13h-14m-143 0h-14v-13" stroke="#00846e" fill="none" stroke-width="3" stroke-linecap="round"/>
-    <text x="726" y="194" font-size="18" text-anchor="middle" font-weight="bold" fill="#006c59">One shared location</text>
-    <path d="M26 262H854" stroke="#415b7d"/>
-    <g font-size="18" font-weight="bold">
-      <text x="30" y="304" fill="#83ebd5">You approve</text>
-      <text x="223" y="304">Recheck target</text>
-      <text x="452" y="304">Click once</text>
-      <text x="643" y="304">Check result</text>
-    </g>
-    <g stroke="#83ebd5" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M163 298h32m-6-6 6 6-6 6M389 298h32m-6-6 6 6-6 6M581 298h32m-6-6 6 6-6 6"/>
-    </g>
-    <g font-size="15" fill="#bfd0e6">
-      <text x="30" y="329">Review panel</text><text x="223" y="329">Fresh scan</text>
-      <text x="452" y="329">No retries</text><text x="643" y="329">Optional label check</text>
-    </g>
+  <g fill="#203448" stroke="#385267">
+    <rect x="40" y="131" width="238" height="178" rx="15"/>
+    <rect x="321" y="131" width="238" height="178" rx="15"/>
+    <rect x="602" y="131" width="238" height="178" rx="15"/>
+    <rect x="883" y="131" width="237" height="178" rx="15"/>
   </g>
+  <g class="line"><path d="M284 220h28"/><path d="M565 220h28"/><path d="M846 220h28"/></g>
+  <text class="step" x="60" y="162">01  OBSERVE</text>
+  <g transform="translate(62 181)">
+    <rect width="76" height="57" fill="#102331" rx="6"/>
+    <path d="M12 43v-8h8v8zm14 0V22h8v21zm14 0V29h8v14zm14 0V13h8v30z" fill="#a1c2f5"/>
+    <text class="label" x="90" y="22">Bars</text><text class="caption" x="90" y="46">30 days</text>
+  </g>
+  <text class="caption" x="60" y="284">Read the front window</text>
+  <text class="step" x="341" y="162">02  DECIDE</text>
+  <text class="label" x="341" y="202">Change the style</text>
+  <text class="caption" x="341" y="230">Then set the range</text>
+  <text class="caption" x="341" y="284">Propose one step</text>
+  <text class="step" x="622" y="162">03  REVIEW</text>
+  <g transform="translate(622 183)">
+    <rect width="116" height="46" fill="#66edc8" rx="11"/>
+    <text x="58" y="30" font-size="18" font-weight="700" text-anchor="middle" style="fill:#09242b">Press Line</text>
+    <path d="M97 30l12 28 4-11 12-5z" fill="#fff" stroke="#112537" stroke-width="2"/>
+    <text class="caption" x="143" y="30">Stop</text>
+  </g>
+  <text class="caption" x="622" y="284">Check the target again</text>
+  <text class="step" x="903" y="162">04  VERIFY</text>
+  <g transform="translate(904 181)">
+    <rect width="76" height="57" fill="#102331" rx="6"/>
+    <path d="M12 43l16-20 14 8 21-19" fill="none" stroke="#61e9c3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="label" x="90" y="22">Line</text><text class="caption" x="90" y="46">30 days</text>
+  </g>
+  <text class="caption" x="903" y="284">One change still to go</text>
+  <path d="M1001 309v38q0 18-18 18H177q-18 0-18-18v-29" class="line"/>
+  <rect x="356" y="342" width="448" height="44" rx="22" fill="#173c42" stroke="#397e79"/>
+  <text x="580" y="370" font-weight="600" font-size="17" text-anchor="middle" style="fill:#81f5d9">Look again until done, interrupted or blocked</text>
+  <text class="caption" x="580" y="414" text-anchor="middle">Change the request by voice or text at any point.</text>
 </svg>
