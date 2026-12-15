@@ -53,9 +53,9 @@ make check-model MODEL_FLAGS="--conversation --freefall"
 
 This exercises one command at a time. It does not test live OpenRouter routing, billing or API credentials. The app treats both a separately configured server and OpenRouter as external providers. Watch history is unavailable to them.
 
-### Development run for 0.4.4
+### Results for 0.4.4
 
-Apple M5 Pro with 48 GB memory, macOS 27.2.1. Each score represents one run of that suite. The Qwen column uses the managed planner against a local test server loaded with the pinned model. The standalone Ollama option in the app also supports other models through a different protocol.
+We ran the [0.4.4 source](https://github.com/Prakashmaheshwaran/OpenSkyDive/tree/v0.4.4) on an Apple M5 Pro with 48 GB memory and macOS 27.2.1. Each score represents one run of that suite. The Qwen column uses the Local Vision planner against a local test server loaded with the pinned model. The standalone Ollama option in the app also supports other models through a different protocol.
 
 | Test | Apple Intelligence | Qwen3.5 9B |
 | --- | ---: | ---: |
@@ -65,12 +65,26 @@ Apple M5 Pro with 48 GB memory, macOS 27.2.1. Each score represents one run of t
 | Numbered hints on a toolbar | 8/8 | 8/8 |
 | Reading, corrections and transfers | 5/6 | 5/6 |
 | Alternate values and wording | 5/6 | 6/6 |
-| Additional tasks | 9/9 | 9/9 |
-| Unlabeled graphics | 8/8 | Untested |
+| Ambiguity, ordering, conflicting instructions and drafts | 9/9 | 9/9 |
+| Multi-step workflows | 5/6 | 5/6 |
+| Walkthroughs following simulated clicks | 5/5 | 5/5 |
+| Recent labels and settings | 6/6 | 6/6 |
+| Writing and selection edits | 11/11 | 11/11 |
+| Reading across table columns | 11/12 | 12/12 |
+| Visual targets on a canvas | 9/9 | 9/9 |
+| Factual questions | 15/18 | 17/18 |
+| Image changes with unchanged labels | 8/8 | 8/8 |
+| Quay workflows with corrections and exclusions | 10/11 | 10/11 |
+| **Same 16 suites** | **128/138** | **133/138** |
+| Unlabeled graphics, Apple-only exercise | 8/8 | Untested |
 
-Both models pointed to a preview control instead of opening the preview at the requested size. In the alternate exercise Apple returned a date but omitted the transfer to the other app. Apple also stopped before completing a form and a navigation task. Qwen replaced a title but left it unsaved in one correction case. These count as failures even when the assistant did part of the work.
+The shared total counts each case once, including variants. Some cases check a single answer or target, while others require a sequence of changes. We used these cases during development. The scores do not estimate the chance of completing an arbitrary task on a live Mac.
 
-The Freefall streaming run passed 6/6 synthetic window tasks using a loopback Qwen3.5 9B server with Apple Intelligence available for local intent and key sequence checks. This measures the combined path on one Mac. It gives no result for an unaided server, another model or a cloud provider.
+* Both models pointed to a preview control instead of opening the preview at the requested size. Both left the simulated call unchanged when asked to mute only the user.
+* Apple returned a date but omitted the transfer to the other app. It also stopped early on a form, a navigation task and the Quay floor plan. It misread the cable and menu questions and could not interpret two other prompts.
+* Qwen replaced a title but left it unsaved in one correction case and made no changes when asked to mute all channels except Operations. On the carton question, it gave the correct count with extra text when the task required just the number.
+
+In separate runs, the app’s installed Local Vision runtime passed 6/6 synthetic window tasks. The Freefall streaming path passed 6/6 synthetic window tasks and 7/9 follow-up edits using a loopback Qwen3.5 9B server with Apple Intelligence available for local intent and key sequence checks. It reopened one title editor after saving and left a different title unsaved. This measures the combined path on one Mac. It gives no result for an unaided server, another model or a cloud provider.
 
 ## Test a real Mac window
 

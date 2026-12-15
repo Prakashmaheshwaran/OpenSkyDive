@@ -93,14 +93,17 @@ OpenSkyDive has no OSWorld 2.1 score or comparable reaction-time measurement. Th
 | OpenSkyDive check | Result | What was measured |
 | --- | --- | --- |
 | [Unfamiliar Mac app](Tests/Live/StudioExercise.swift) | 3/3 with Apple Intelligence and 3/3 with Local Vision | A real, disposable app. Point and act on a follow-up, edit a credit, change two settings. The harness approved only expected actions. |
+| [16 shared regression suites](Design/Checks.md#results-for-044) | **128/138 Apple, 133/138 Qwen** | One run on simulated windows, text and generated images. The next rows show examples from this total. |
 | [Synthetic windows](Tests/Live/ModelExercise.swift) | 6/6 Apple, 6/6 Qwen | App switching, keyboard entry, renaming, a follow-up, timetable reading and settings. |
 | [Source and destination windows](Tests/Live/TransferExercise.swift) | 10/12 Apple, 11/12 Qwen | Simulated controls, changed values and corrections. The grader checks which fields changed and whether anything was submitted. |
 | [Follow-up edits](Tests/Live/ModelExercise.swift) | 9/9 Apple, 8/9 Qwen | Corrections, interrupted edits and requests to leave work unsaved. |
 | [Everyday workflows](Tests/Live/EverydayExercise.swift) | 6/8 Apple, 8/8 Qwen | New documents, searches, preferences, forms and navigation. |
-| [Additional tasks](Tests/Live/ChallengeExercise.swift) | 9/9 with Apple Intelligence | Simulated forms, a calendar conflict, chart edits, an ambiguous target, an injected instruction, dated records, reordering, a draft and an unavailable option. |
-| [Unlabeled graphics](Tests/Live/VisualModelExercise.swift) | 8/8 with Apple Intelligence | Model responses on generated images, including target coordinates. No desktop input was sent. |
+| [Multi-step workflows](Tests/Live/WorkflowExercise.swift) | 5/6 Apple, 5/6 Qwen | Checks which actions took effect. Both models left the simulated call unchanged when asked to mute only the user. |
+| [Quay](Tests/Live/QuayExercise.swift) | 10/11 Apple, 10/11 Qwen | Review versus submission, corrections, similar names and exceptions. |
+| [Factual questions](Tests/Live/ReadingExercise.swift) | 15/18 Apple, 17/18 Qwen | Reading with constraints, including requests for a specific answer format. |
+| [Recent image changes](Tests/Live/VisualHistoryExercise.swift) | 8/8 Apple, 8/8 Qwen | Comparing generated images with identical control labels. |
 
-Apple means Apple Intelligence. Qwen means the Local Vision planner with Qwen3.5 9B running on this Mac. Both sometimes stopped early. For example, both highlighted a preview button when asked to display a document at actual size. The separate Freefall streaming option passed **6/6** on the synthetic window suite with the same Qwen model and local Apple intent and keyboard checks.
+Apple means Apple Intelligence. Qwen means the Local Vision planner with Qwen3.5 9B running on this Mac. Both sometimes stopped early. For example, both highlighted a preview button when asked to display a document at actual size. The separate Freefall streaming option passed **6/6** synthetic window tasks and **7/9** follow-up edits with the same Qwen model and local Apple intent and keyboard checks.
 
 These cases were used to improve the app. They are small regression suites, and results can vary with model and OS versions. The optional cloud path has offline request and response tests. This run did not exercise a paid API. [Reproduce the checks and see limitations](Design/Checks.md) or explore the [separate OCR and pointer benchmarks](Design/Lab.md).
 
